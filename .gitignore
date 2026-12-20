@@ -1,0 +1,76 @@
+
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Runtime files
+*.pid
+*.seed
+*.pid.lock
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE and editor settings
+.vscode/
+.idea/
+*.sublime-workspace
+
+# Test coverage and reports
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# Build and deployment output
+dist/
+build/
+.cache/
+.firebase/
+
+# Local development databases and credentials
+*.sqlite
+*.sqlite3
+*.db
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Native build artifacts
+android/.gradle/
+android/app/build/
+android/build/
+ios/Pods/
+ios/build/
+DerivedData/
+
+# Signing keys and certificates
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+
+# Generated temporary API/build files
+*.tmp.json

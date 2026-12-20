@@ -1,0 +1,19 @@
+{
+  "name": "منارة | Mnarah — أذكار الصباح والمساء",
+  "short_name": "منارة",
+  "description": "تطبيق إسلامي أنيق لأذكار الصباح والمساء وأذكار ما بعد الصلاة، بلا إعلانات وبلا تشتيت.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0A2E23",
+  "theme_color": "#0E3B2C",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["lifestyle", "education"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
