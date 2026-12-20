@@ -5,26 +5,5 @@
     "en": "Morning Adhkar",
     "fr": "Invocations du matin"
   },
-  "athkar": [
-    {
-      "id": "morning-001",
-      "title": "T",
-      "text": "نص تجريبي",
-      "reference": "",
-      "reward": "",
-      "category": "dhikr",
-      "repeatCount": 3,
-      "translations": {
-        "en": {
-          "title": "",
-          "text": "test text",
-          "reference": "",
-          "virtue": "",
-          "translator": "X",
-          "source": "Y",
-          "license": "Z"
-        }
-      }
-    }
-  ]
+  "athkar": []
 }

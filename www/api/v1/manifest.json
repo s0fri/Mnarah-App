@@ -1,0 +1,79 @@
+{
+  "api": "1",
+  "generatedAt": "2026-12-20T19:45:42.343Z",
+  "languages": [
+    "ar",
+    "en",
+    "fr"
+  ],
+  "sections": {
+    "morning": {
+      "count": 0,
+      "title": {
+        "ar": "أذكار الصباح",
+        "en": "Morning Adhkar",
+        "fr": "Invocations du matin"
+      },
+      "files": {
+        "ar": {
+          "path": "ar/morning.json",
+          "sha256": "657df535616da4275c0c20a18ffcb89d43471972ef9f394f0e48c00f6c36bfe9"
+        },
+        "en": {
+          "path": "en/morning.json",
+          "sha256": "c7044128cbec30322f4dea442a15b3b6bce9215c821047a49b6744c706a246bf"
+        },
+        "fr": {
+          "path": "fr/morning.json",
+          "sha256": "e8b35e3ab0db33e041defa2473832a03ef9abfc707e7608d49ab6e623f419d23"
+        }
+      }
+    },
+    "evening": {
+      "count": 0,
+      "title": {
+        "ar": "أذكار المساء",
+        "en": "Evening Adhkar",
+        "fr": "Invocations du soir"
+      },
+      "files": {
+        "ar": {
+          "path": "ar/evening.json",
+          "sha256": "853c60c0a589435e71a6494a27ab7c9f032208cf222593a4a73174e182bb2958"
+        },
+        "en": {
+          "path": "en/evening.json",
+          "sha256": "84f60d5ad180235317ad61d733adf18f7fd9176fb88c1d1785eeca8ffb79a50e"
+        },
+        "fr": {
+          "path": "fr/evening.json",
+          "sha256": "4187b7a2729a8ee1a4deaa27160ac053d4e59c8f8f2542bd911791386b746358"
+        }
+      }
+    },
+    "afterPrayer": {
+      "count": 0,
+      "title": {
+        "ar": "أذكار بعد الصلاة",
+        "en": "Adhkar after Prayer",
+        "fr": "Invocations après la prière"
+      },
+      "files": {
+        "ar": {
+          "path": "ar/afterPrayer.json",
+          "sha256": "29860ae1d08b82a3b7df61f2d5df25d6b0f7fb79fa06a1a21300e467eb4fe9d4"
+        },
+        "en": {
+          "path": "en/afterPrayer.json",
+          "sha256": "f2f94a61c72dbd6b35ced9b3d0a83de68fedf41217eea0cffd4053e0fc441e18"
+        },
+        "fr": {
+          "path": "fr/afterPrayer.json",
+          "sha256": "7be931a0fea97d2a0ff93bbd08d5b860681b1c1778bf179566592d3645c06957"
+        }
+      }
+    }
+  },
+  "attribution": [],
+  "contentVersion": "11ff17f6357ec8d6"
+}

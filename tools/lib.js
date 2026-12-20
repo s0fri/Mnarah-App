@@ -26,16 +26,26 @@ const normalizeSkeleton = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-// Hash all text approved by the reviewer.
-// Any later text modification invalidates verification.
+// Hash every field that is displayed or used to explain religious content.
+// Any later content or attribution change invalidates verification.
 function contentHash(entry) {
-  const parts = [entry.ar?.text || ''];
-
-  for (const lang of LANGS) {
-    parts.push(entry.translations?.[lang]?.text || '');
-  }
-
-  return sha256(parts.join('\u241E'));
+  const translations = Object.fromEntries(
+    LANGS.map((lang) => [lang, entry.translations?.[lang] || null])
+  );
+  const approvedContent = {
+    id: entry.id || '',
+    section: entry.section || '',
+    order: entry.order || 0,
+    category: entry.category || '',
+    repeat: entry.repeat || 0,
+    ar: entry.ar || {},
+    translations,
+    reference: entry.reference || {},
+    virtue: entry.virtue || {},
+    sources: entry.sources || [],
+    audio: entry.audio || null
+  };
+  return sha256(JSON.stringify(approvedContent));
 }
 
 function validateEntry(entry, { requireVerified = false } = {}) {
@@ -119,6 +129,35 @@ function validateEntry(entry, { requireVerified = false } = {}) {
       ) {
         errors.push(`${where}: ${lang} translation must be an object`);
         continue;
+      }
+
+      if (entry.audio != null) {
+        const audio = entry.audio;
+        let audioUrl;
+        try {
+          audioUrl = new URL(audio.url);
+        } catch {
+          audioUrl = null;
+        }
+        if (
+          !audio ||
+          typeof audio !== 'object' ||
+          Array.isArray(audio) ||
+          !audioUrl ||
+          audioUrl.protocol !== 'https:' ||
+          audioUrl.username ||
+          audioUrl.password ||
+          typeof audio.source !== 'string' ||
+          !audio.source.trim() ||
+          typeof audio.license !== 'string' ||
+          !audio.license.trim() ||
+          (audio.reciter != null && typeof audio.reciter !== 'string') ||
+          (audio.duration != null && (!Number.isFinite(audio.duration) || audio.duration < 0)) ||
+          typeof audio.playbackAllowed !== 'boolean' ||
+          typeof audio.redistributionAllowed !== 'boolean'
+        ) {
+          errors.push(`${where}: invalid audio metadata or insecure audio URL`);
+        }
       }
 
       if (

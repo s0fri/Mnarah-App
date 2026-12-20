@@ -124,6 +124,18 @@ test('service worker precaches only files that exist', () => {
   [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((f) => f !== './').forEach((f) => assert.ok(fs.existsSync(path.join(root, f)), `SW lists missing ${f}`));
 });
 
+test('Capacitor web build includes the static content API', () => {
+  const buildScript = read('tools/build-www.js');
+  assert.doesNotMatch(buildScript, /'api'/);
+  const shell = read('service-worker.js');
+  assert.match(shell, /api\/v1\/manifest\.json/);
+  for (const language of ['ar', 'en', 'fr']) {
+    for (const section of ['morning', 'evening', 'afterPrayer']) {
+      assert.ok(fs.existsSync(path.join(root, 'api/v1', language, `${section}.json`)));
+    }
+  }
+});
+
 test('security: no third-party fonts/APIs and CSP matches', () => {
   const all = ['index.html', 'display.html', 'css/main.css', 'css/display.css', 'css/fonts.css'].map(read).join('\n');
   assert.ok(!/googleapis|gstatic|aladhan/.test(all));

@@ -3,34 +3,6 @@
   "lang": "en",
   "section": "morning",
   "title": "Morning Adhkar",
-  "count": 1,
-  "adhkar": [
-    {
-      "id": "morning-001",
-      "order": 1,
-      "category": "dhikr",
-      "repeat": 3,
-      "arabic": {
-        "title": "T",
-        "text": "نص تجريبي"
-      },
-      "translation": {
-        "text": "test text",
-        "title": "",
-        "translator": "X",
-        "source": "Y",
-        "license": "Z"
-      },
-      "reference": {
-        "ar": "",
-        "local": ""
-      },
-      "virtue": {
-        "ar": "",
-        "local": ""
-      },
-      "verifiedBy": "Tester",
-      "verifiedOn": "2026-01-01"
-    }
-  ]
+  "count": 0,
+  "adhkar": []
 }

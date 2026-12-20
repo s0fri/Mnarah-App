@@ -1,0 +1,81 @@
+/* Mosque display: designed for 1080p/4K TVs seen from across a hall.
+   Direction: night mihrab. Deep emerald-black, gold Kufic numerals (the
+   script of mosque inscriptions), a faint eight-point-star lattice. */
+:root {
+  --night: #05201A; --night-2: #0A2E23; --gold: #E3C062; --gold-dim: #A8893A;
+  --ivory: #F4EEDD; --mute: #9DB3A8; --line: rgba(227,192,98,.28);
+  --f-kufi: 'Reem Kufi', 'Cairo', sans-serif; --f-naskh: 'Amiri', 'Traditional Arabic', serif; --f-latin: 'Inter', system-ui, sans-serif;
+  --u: min(1vw, 1.78vh);          /* one unit scales with the shorter side of a 16:9 screen */
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--night); color: var(--ivory); overflow: hidden; }
+body { font-family: var(--f-latin); }
+body[data-lang="ar"] { font-family: var(--f-kufi); }
+
+.stage {
+  position: relative; height: 100%; padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  display: grid; gap: calc(var(--u) * 2); grid-template-columns: 1.25fr 1fr; grid-template-rows: auto 1fr auto;
+  grid-template-areas: "mast mast" "clock table" "adhkar adhkar";
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cpath d='M48 6l8.5 18.5L75 16l-8.5 18.5L85 48 66.5 61.5 75 80l-18.5-8.5L48 90l-8.5-18.5L21 80l8.5-18.5L11 48l18.5-13.5L21 16l18.5 8.5z' fill='none' stroke='%23E3C062' stroke-opacity='.05' stroke-width='1.2'/%3E%3C/svg%3E") center/96px,
+    radial-gradient(120% 90% at 30% 0%, var(--night-2), var(--night) 70%);
+  animation: drift 600s linear infinite alternate;  /* slow shift protects TV panels from burn-in */
+}
+@keyframes drift { from { transform: translate(0,0); } to { transform: translate(calc(var(--u) * .8), calc(var(--u) * -.6)); } }
+
+.masthead { grid-area: mast; display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 2); border-bottom: 1px solid var(--line); padding-bottom: calc(var(--u) * 1.4); }
+.mosque-name { font-family: var(--f-kufi); font-size: calc(var(--u) * 3.2); color: var(--gold); }
+.dates { display: flex; gap: calc(var(--u) * 3); font-size: calc(var(--u) * 2); color: var(--mute); }
+.dates span:first-child { color: var(--ivory); }
+
+.clock-block { grid-area: clock; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 3); }
+.clock { font-family: var(--f-kufi); font-weight: 600; font-size: calc(var(--u) * 15.5); line-height: .95; letter-spacing: .01em; color: var(--ivory); font-variant-numeric: tabular-nums; }
+.next { border-inline-start: calc(var(--u) * .5) solid var(--gold); padding-inline-start: calc(var(--u) * 2); }
+.next-label { font-size: calc(var(--u) * 1.9); color: var(--mute); }
+.next-name { font-family: var(--f-kufi); font-size: calc(var(--u) * 6.4); color: var(--gold); line-height: 1.1; }
+.next-count { font-family: var(--f-kufi); font-size: calc(var(--u) * 5); font-variant-numeric: tabular-nums; }
+.next.iqama .next-count { color: var(--gold); }
+
+.table { grid-area: table; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * .8); }
+.row { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: calc(var(--u) * 2.5);
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 2); border-radius: calc(var(--u) * .8); border: 1px solid transparent; }
+.row .name { font-family: var(--f-kufi); font-size: calc(var(--u) * 3.6); }
+.row .t { font-family: var(--f-kufi); font-size: calc(var(--u) * 4); font-variant-numeric: tabular-nums; min-width: 5.2ch; text-align: end; }
+.row .iq { font-size: calc(var(--u) * 2.1); color: var(--mute); font-variant-numeric: tabular-nums; min-width: 8ch; text-align: end; }
+.row.sun { opacity: .6; }
+.row.sun .name, .row.sun .t { font-size: calc(var(--u) * 2.8); }
+.row.past { opacity: .5; }
+.row.now { border-color: var(--line); background: rgba(227,192,98,.08); }
+.row.upnext { border-color: var(--gold); background: rgba(227,192,98,.14); }
+.row.upnext .t, .row.upnext .name { color: var(--gold); }
+
+.adhkar { grid-area: adhkar; text-align: center; border-top: 1px solid var(--line); padding-top: calc(var(--u) * 1.6); min-height: calc(var(--u) * 16); display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * .8); }
+.adhkar-ar { font-family: var(--f-naskh); font-size: calc(var(--u) * 3.4); line-height: 1.75; }
+.adhkar-tr { font-family: var(--f-latin); font-size: calc(var(--u) * 1.9); line-height: 1.5; color: var(--mute); }
+.adhkar-credit { font-family: var(--f-latin); font-size: calc(var(--u) * 1.3); color: var(--gold-dim); }
+.fade { animation: fade 1.2s ease both; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.problem { position: absolute; inset: auto calc(var(--u) * 4) calc(var(--u) * 3); font-size: calc(var(--u) * 2.2); color: var(--gold); text-align: center; }
+.sound-btn { position: absolute; inset-block-end: calc(var(--u) * 1.5); inset-inline-end: calc(var(--u) * 2); font: inherit; font-size: calc(var(--u) * 1.6);
+  color: var(--night); background: var(--gold); border: 0; border-radius: 999px; padding: calc(var(--u) * .8) calc(var(--u) * 2); cursor: pointer; }
+
+.silence { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: calc(var(--u) * 2); text-align: center;
+  background: radial-gradient(90% 70% at 50% 40%, #0B3A2C, #031411); padding: calc(var(--u) * 4); }
+.silence-star { width: calc(var(--u) * 14); height: calc(var(--u) * 14); margin-inline: auto; background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath d='M48 6l8.5 18.5L75 16l-8.5 18.5L85 48 66.5 61.5 75 80l-18.5-8.5L48 90l-8.5-18.5L21 80l8.5-18.5L11 48l18.5-13.5L21 16l18.5 8.5z' fill='none' stroke='%23E3C062' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat; }
+.silence-title { font-family: var(--f-kufi); font-size: calc(var(--u) * 8); color: var(--gold); }
+.silence-text { font-size: calc(var(--u) * 3); color: var(--ivory); }
+
+/* Portrait screens: one column */
+@media (max-aspect-ratio: 1/1) {
+  :root { --u: min(1vw, 0.6vh); }
+  .stage { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; grid-template-areas: "mast" "clock" "table" "adhkar"; }
+  .clock { font-size: calc(var(--u) * 19); }
+}
+@media (prefers-reduced-motion: reduce) { .stage { animation: none; } .fade { animation: none; } }
+body[dir="ltr"] .dates { gap: calc(var(--u) * 3); }
+[hidden] { display: none !important; }
+.adhkar-ar.long { font-size: calc(var(--u) * 2.5); line-height: 1.7; }
+.adhkar-ar.xlong { font-size: calc(var(--u) * 1.9); line-height: 1.65; }
+.adhkar { overflow: hidden; max-height: 36vh; }

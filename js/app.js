@@ -11,6 +11,7 @@
 
   const state = {
     data: { morning: null, evening: null, afterPrayer: null },
+    contentVersion: null,
     period: 'morning',        // auto-detected face shown on the FRONT
     frontIndex: 0,
     backIndex: 0,
@@ -22,6 +23,7 @@
   };
 
   const el = (id) => document.getElementById(id);
+  let refreshSearchResults = () => {};
 
   // Prayer times used for the Adhan and reminders must be real. The
   // fallback table is only a rough placeholder for the card UI, so we
@@ -29,19 +31,19 @@
   const trustedTimes = () => (state.prayerSource === 'fallback' ? null : state.prayerTimes);
 
   /* ---------------- Data loading ---------------- */
-  async function loadData() {
-    const loadJson = async (path) => {
-      const response = await fetch(path);
-      if (!response.ok) throw new Error(`Failed to load ${path}: ${response.status}`);
-      return response.json();
-    };
-    const [morning, evening, afterPrayer] = await Promise.all([
-      loadJson('data/morning.json'),
-      loadJson('data/evening.json'),
-      loadJson('data/afterPrayer.json'),
-    ]);
-    state.data = { morning, evening, afterPrayer };
+  async function loadData(language = MnarahI18n.getLang()) {
+    const content = await MnarahAdhkarService.load(language);
+    state.data = content.sections;
+    state.contentVersion = content.contentVersion;
     state.searchIndex = MnarahSearch.buildIndex(state.data);
+    const audioMetadata = Object.values(state.data).flatMap((section) =>
+      section.athkar.map((dhikr) => dhikr.audio).filter(Boolean)
+    );
+    try {
+      await MnarahAudioPlayer.enforceDownloadPermissions(audioMetadata);
+    } catch (error) {
+      console.error('Unable to verify cached audio permissions:', error);
+    }
   }
 
   /* ---------------- Period / prayer detection ---------------- */
@@ -112,7 +114,32 @@
   function renderFace(face, period, index) {
     const ids = faceIds(face);
     const list = currentList(period);
-    if (!list.length) return;
+    if (!list.length) {
+      ids.title.textContent = MnarahI18n.t('period.' + period);
+      ids.count.textContent = '0 / 0';
+      ids.dTitle.textContent = '';
+      ids.dTag.textContent = '';
+      ids.dText.textContent = MnarahI18n.t('content.unavailable');
+      ids.dRef.textContent = '';
+      ids.dReward.textContent = '';
+      el(face + 'DhikrTrans').hidden = true;
+      el(face + 'DhikrTransCredit').hidden = true;
+      ids.favBtn.classList.remove('active');
+      ids.ringLabel.replaceChildren('0');
+      const target = document.createElement('span');
+      target.className = 'of';
+      target.textContent = '/ 0';
+      ids.ringLabel.appendChild(target);
+      ids.ringProgress.classList.remove('complete');
+      ids.check.classList.remove('show');
+      ids.dots.replaceChildren();
+      ids.ringWrap.setAttribute('aria-disabled', 'true');
+      ids.ringWrap.tabIndex = -1;
+      ['FavBtn', 'ShareBtn', 'CopyBtn', 'FontBtn', 'ListenBtn'].forEach((name) => {
+        el(face + name).disabled = true;
+      });
+      return;
+    }
     const dhikr = list[Math.max(0, Math.min(index, list.length - 1))];
     const bucket = period === 'afterPrayer' ? 'afterPrayer' : period;
 
@@ -125,6 +152,11 @@
     ids.dReward.textContent = dhikr.reward || '';
     renderTranslation(face, dhikr);
 
+    ids.ringWrap.removeAttribute('aria-disabled');
+    ids.ringWrap.tabIndex = 0;
+    ['FavBtn', 'ShareBtn', 'CopyBtn', 'FontBtn', 'ListenBtn'].forEach((name) => {
+      el(face + name).disabled = false;
+    });
     ids.favBtn.classList.toggle('active', MnarahStorage.isFavorite(dhikr.id));
 
     renderCounter(face, bucket, dhikr);
@@ -190,6 +222,7 @@
     const period = face === 'front' ? state.period : 'afterPrayer';
     const list = currentList(period);
     if (!list.length) return;
+    MnarahAudioPlayer.stop().catch((error) => console.error('Unable to stop Adhkar audio:', error));
     const key = face === 'front' ? 'frontIndex' : 'backIndex';
     const textEl = faceIds(face).dText;
     MnarahAnimations.crossfadeText(textEl, () => {
@@ -249,11 +282,22 @@
       }
     });
 
-    el(face + 'ListenBtn').addEventListener('click', () => {
+    el(face + 'ListenBtn').addEventListener('click', async () => {
+      const dhikr = getDhikr();
+      if (!dhikr) return;
+      if (MnarahAudioPlayer.isPlayable(dhikr?.audio)) {
+        try {
+          await MnarahAudioPlayer.toggle(dhikr.audio);
+        } catch (error) {
+          console.error('Adhkar audio playback failed:', error);
+        }
+        return;
+      }
+      MnarahAudioPlayer.stop().catch((error) => console.error('Unable to stop Adhkar audio:', error));
       if (!('speechSynthesis' in window)) { MnarahAnimations.showToast(MnarahI18n.t('toast.noSpeech')); return; }
       const btn = el(face + 'ListenBtn');
       if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.classList.remove('playing'); return; }
-      const u = new SpeechSynthesisUtterance(getDhikr().text);
+      const u = new SpeechSynthesisUtterance(dhikr.text);
       u.lang = 'ar-SA'; u.rate = 0.85;
       u.onend = () => btn.classList.remove('playing');
       btn.classList.add('playing');
@@ -345,6 +389,7 @@
     const input = el('searchInput');
     let filter = 'all';
     function run() { renderSearchResults(MnarahSearch.query(state.searchIndex, { text: input.value, filter })); }
+    refreshSearchResults = run;
     input.addEventListener('input', run);
     el('searchFilters').querySelectorAll('.filter-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -444,6 +489,18 @@
       scheduleNative(true);
     });
     el('btnTestAdhan').addEventListener('click', () => MnarahAdhan.testPlay(parseFloat(slider.value)));
+  }
+
+  function bindAudioControls() {
+    el('audioDownloadBtn').addEventListener('click', async () => {
+      try {
+        await MnarahAudioPlayer.download(MnarahAudioPlayer.currentMetadata());
+        MnarahAnimations.showToast(MnarahI18n.t('audio.saved'));
+      } catch (error) {
+        console.error('Adhkar audio download failed:', error);
+        MnarahAnimations.showToast(MnarahI18n.t('audio.error'));
+      }
+    });
   }
 
   /* ---------------- Settings wiring ---------------- */
@@ -594,6 +651,7 @@
   }
 
   function onLanguageChanged() {
+    MnarahAudioPlayer.stop().catch((error) => console.error('Unable to stop Adhkar audio:', error));
     MnarahI18n.apply();
     MnarahSettings.syncControlsToSettings(MnarahStorage.getSettings());
     fillPlaceSelects();
@@ -602,6 +660,15 @@
     updatePermissionStatuses();
     MnarahNotifications.applyFromSettings(MnarahStorage.getSettings(), trustedTimes());
     scheduleNative(true);
+    loadData(MnarahI18n.getLang())
+      .then(() => {
+        renderAll();
+        if (el('panelSearch').classList.contains('open')) refreshSearchResults();
+      })
+      .catch((error) => {
+        console.error('Unable to load Adhkar in the selected language:', error);
+        MnarahAnimations.showToast(MnarahI18n.t('err.dataLoad'));
+      });
   }
 
   async function init() {
@@ -628,6 +695,7 @@
     updatePermissionStatuses();
     bindAccount();
     bindAdhanControls();
+    bindAudioControls();
     renderProfile();
 
     MnarahAnimations.enableCardFlip(el('athkarCard'), {
@@ -649,6 +717,15 @@
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       MnarahSettings.apply(MnarahStorage.getSettings());
+    });
+
+    window.addEventListener('online', () => {
+      loadData()
+        .then(() => {
+          renderAll();
+          refreshSearchResults();
+        })
+        .catch((error) => console.error('Adhkar content refresh failed:', error));
     });
 
     setTimeout(() => el('splash').classList.add('hide'), 900);

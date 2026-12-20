@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mnarah — Mosque Display</title>
+<meta name="theme-color" content="#06201A">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/display.css">
+</head>
+<body>
+<div class="stage" id="stage">
+  <header class="masthead">
+    <div class="mosque-name" id="mosqueName"></div>
+    <div class="dates"><span id="dateGreg"></span><span id="dateHijri"></span></div>
+  </header>
+
+  <section class="clock-block" aria-live="off">
+    <div class="clock" id="clock" dir="ltr">--:--</div>
+    <div class="next" id="nextBlock">
+      <div class="next-label" id="nextLabel"></div>
+      <div class="next-name" id="nextName"></div>
+      <div class="next-count" id="nextCount" dir="ltr"></div>
+    </div>
+  </section>
+
+  <section class="table" id="table" aria-label="Prayer times"></section>
+
+  <section class="adhkar" id="adhkar" hidden>
+    <p class="adhkar-ar" id="adhkarAr" lang="ar" dir="rtl"></p>
+    <p class="adhkar-tr" id="adhkarTr" hidden></p>
+    <p class="adhkar-credit" id="adhkarCredit" hidden></p>
+  </section>
+
+  <div class="problem" id="problem" hidden></div>
+  <button class="sound-btn" id="soundBtn" type="button" hidden></button>
+</div>
+
+<div class="silence" id="silence" hidden>
+  <div class="silence-star" aria-hidden="true"></div>
+  <div class="silence-title" id="silenceTitle"></div>
+  <div class="silence-text" id="silenceText"></div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/cities.js"></script>
+<script src="js/vendor/adhan.umd.min.js"></script>
+<script src="js/prayer.js"></script>
+<script src="js/display-logic.js"></script>
+<script src="js/display.js"></script>
+</body>
+</html>

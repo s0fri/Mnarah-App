@@ -5,6 +5,10 @@
 
 Mnarah provides morning and evening adhkar, after-prayer remembrance, offline prayer-time calculations, Adhan notifications, and a dedicated mosque display mode.
 
+The canonical adhkar source is currently empty pending source-rights checks and
+qualified review; the app displays an explicit unavailable state rather than
+unreviewed placeholder text.
+
 Available as a Web App / PWA, with Capacitor support for iOS and Android.
 
 ## Features
@@ -12,6 +16,8 @@ Available as a Web App / PWA, with Capacitor support for iOS and Android.
 - Morning and evening adhkar.
 - After-prayer adhkar.
 - Arabic, English, and French interfaces.
+- Adhkar audio playback controls; offline downloads require explicit
+  redistribution permission.
 - Offline prayer-time calculations.
 - Adhan notifications and prayer scheduling.
 - Dedicated mosque display mode.
@@ -75,12 +81,21 @@ Builds release-ready application data.
 
 The release build:
 - Rejects unverified entries.
-- Rejects text modified after verification.
+- Rejects content or attribution modified after verification.
 - Validates source and translation metadata.
 - Generates application data under `data/`.
 - Generates versioned API files under `api/v1/`.
 
 **Never use the development build as a substitute for production verification.**
+The app loads the same-origin API through a validating client and retains the
+last valid non-empty content snapshot per language for offline use. Provider
+evaluation, schemas, attribution and the human-review workflow are documented
+in [`docs/API.md`](docs/API.md).
+
+Hisn al-Muslim is supported as a candidate-import source only. Its text,
+translation and recording rights must be verified before content can be
+published; see the provider-specific limits and import instructions in
+[`docs/API.md`](docs/API.md).
 
 ### Deployment
 

@@ -1,0 +1,55 @@
+/* ============================================================
+   MNARAH — responsive.css
+   Mobile-first; enhances for tablet & desktop
+   ============================================================ */
+
+/* Small phones */
+@media (max-width: 360px) {
+  .brand-name { font-size: 1.1rem; }
+  .athkar-card { min-height: 420px; }
+  .dhikr-text { font-size: calc(var(--fs-dhikr-base) * 0.85); }
+  :root { --card-max-width: 100%; }
+}
+
+/* Tablet */
+@media (min-width: 640px) {
+  .stage { padding-top: var(--space-6); }
+  :root { --card-max-width: 480px; }
+  .app-header { padding: var(--space-5) var(--space-6); }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+  .app { max-width: 1100px; margin: 0 auto; }
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr minmax(420px, 480px) 1fr;
+    align-items: start;
+    gap: var(--space-7);
+    padding-top: var(--space-7);
+  }
+  .card-scene { grid-column: 2; }
+  .stats-strip { grid-column: 2; }
+  .side-panel-left, .side-panel-right { display: block; }
+  .bottom-nav { max-width: 480px; margin: 0 auto; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); margin-bottom: var(--space-5); position: static; backdrop-filter: none; background: var(--bg-elevated); box-shadow: 0 8px 30px rgba(var(--shadow-color), 0.1); }
+}
+
+@media (min-width: 1024px) {
+  :root { --card-max-width: 480px; }
+  .athkar-card { min-height: 560px; }
+}
+
+/* Landscape phones - shrink card height */
+@media (max-height: 480px) and (orientation: landscape) {
+  .athkar-card { min-height: 320px; }
+  .app-header { padding: var(--space-2) var(--space-4); }
+  .period-banner { display: none; }
+}
+
+/* Print (Athkar card as a real printable card) */
+@media print {
+  .app-header, .bottom-nav, .card-tools, .flip-nav, .stats-strip, .geo-backdrop { display: none !important; }
+  .card-face.card-back { display: none; }
+  .athkar-card { transform: none !important; }
+  body { background: white; }
+}

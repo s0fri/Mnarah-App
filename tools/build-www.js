@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'www');
-const SKIP = new Set(['node_modules', 'tools', 'tests', 'docs', 'native-assets', 'www', 'android', 'ios', 'api', '.git',
+const SKIP = new Set(['node_modules', 'tools', 'tests', 'docs', 'native-assets', 'www', 'android', 'ios', '.git',
   'package.json', 'package-lock.json', 'firebase.json', 'firestore.rules', 'capacitor.config.json', 'README.md']);
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });

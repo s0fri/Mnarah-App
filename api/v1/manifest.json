@@ -1,6 +1,6 @@
 {
   "api": "1",
-  "generatedAt": "2026-12-20T15:20:53.001Z",
+  "generatedAt": "2026-12-20T19:45:42.343Z",
   "languages": [
     "ar",
     "en",
@@ -8,7 +8,7 @@
   ],
   "sections": {
     "morning": {
-      "count": 1,
+      "count": 0,
       "title": {
         "ar": "أذكار الصباح",
         "en": "Morning Adhkar",
@@ -17,15 +17,15 @@
       "files": {
         "ar": {
           "path": "ar/morning.json",
-          "sha256": "51123e923641b06e3dc978abb43a5872803743b7885d1823da3e0e17b5d7e263"
+          "sha256": "657df535616da4275c0c20a18ffcb89d43471972ef9f394f0e48c00f6c36bfe9"
         },
         "en": {
           "path": "en/morning.json",
-          "sha256": "22eac770dc8401fc0f4e3a110913feabd71769a98c82e1bf862a122963007af2"
+          "sha256": "c7044128cbec30322f4dea442a15b3b6bce9215c821047a49b6744c706a246bf"
         },
         "fr": {
           "path": "fr/morning.json",
-          "sha256": "4120f19688a70f7d69522cce42c49727a14aafc8f10084526f84d021056ac8a5"
+          "sha256": "e8b35e3ab0db33e041defa2473832a03ef9abfc707e7608d49ab6e623f419d23"
         }
       }
     },
@@ -74,13 +74,6 @@
       }
     }
   },
-  "attribution": [
-    {
-      "lang": "en",
-      "translator": "X",
-      "source": "Y",
-      "license": "Z"
-    }
-  ],
-  "contentVersion": "6fb15b2d9c2154a1"
+  "attribution": [],
+  "contentVersion": "11ff17f6357ec8d6"
 }

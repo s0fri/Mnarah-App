@@ -3,7 +3,7 @@
 
 > **Current status:** Development and verification stage.
 >
-> Automated tests: **26 passing, 0 failing**.
+> Automated tests: **45 passing, 0 failing** (latest full run).
 >
 > Passing tests do not mean the application is fully production-ready.
 
@@ -70,6 +70,12 @@ Implemented:
 - Static, versioned JSON API.
 - API generation through `npm run build:data`.
 - Generated API output under `api/v1/`.
+- Same-origin API validation, checksums, offline snapshots and service-worker
+  caching.
+- Hisn al-Muslim candidate importer for chapters 27 and 25, gated on explicit
+  rights confirmation and retaining unverified provenance.
+- Native audio controls and per-recording offline caching gated on explicit
+  playback, redistribution and persistent-storage permission.
 - Optional Google sign-in.
 - Optional Firestore synchronization.
 - Synchronization limited to favorites and statistics.
@@ -119,6 +125,8 @@ The following tasks cannot be considered complete until the required human revie
 |---|---|
 | Verified adhkar | Import content, compare independent sources, and obtain qualified review. |
 | English and French translations | Confirm translator, source, and license information for every translation. |
+| Hisn al-Muslim content | Establish text redistribution rights before importing; the French endpoint and sufficient citation/translator metadata are unavailable. |
+| Adhkar recordings | Confirm HTTPS availability, reciter attribution, license, duration and playback/redistribution rights before enabling recordings. |
 | Religious content approval | Have a qualified reviewer verify Arabic wording, references, and translations. |
 | Native application builds | Build Android and iOS applications using the required development environments. |
 | Real-device Adhan testing | Test notifications with the application closed and under different device states. |
@@ -135,7 +143,7 @@ The following tasks cannot be considered complete until the required human revie
 
 ## 3. Religious Data Integrity
 
-The source data files are intentionally empty until authentic content is imported and reviewed.
+The source data files are intentionally empty until authentic content is imported and reviewed. The Hisn importer captures only an unverified candidate and refuses to overwrite the canonical source.
 
 Required workflow:
 

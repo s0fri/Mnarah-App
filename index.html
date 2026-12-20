@@ -210,6 +210,11 @@
       </div>
     </div>
 
+    <div class="dhikr-audio-controls" id="adhkarAudioControls" hidden>
+      <audio id="adhkarAudio" controls preload="none" playsinline aria-label="مشغل الأذكار" data-i18n-attr="aria-label:audio.player"></audio>
+      <button class="btn btn-ghost" id="audioDownloadBtn" type="button" hidden data-i18n="audio.download">تنزيل الصوت للاستماع دون اتصال</button>
+    </div>
+
     <div class="stats-strip">
       <div class="stat-chip"><div class="value" id="statToday">0</div><div class="label" data-i18n="stat.today">اليوم</div></div>
       <div class="stat-chip"><div class="value" id="statStreak">0</div><div class="label" data-i18n="stat.streak">أيام متتالية</div></div>
@@ -424,6 +429,9 @@
 <audio id="adhanAudio" preload="auto" src="assets/audio/adhan.mp3"></audio>
 <script src="js/i18n.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/api-client.js"></script>
+<script src="js/adhkar-service.js"></script>
+<script src="js/audio-player.js"></script>
 <script src="./js/firebase-config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/location.js"></script>

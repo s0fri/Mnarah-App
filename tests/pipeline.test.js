@@ -123,6 +123,27 @@ test('translation without translator/source/license is rejected', () => {
     }
   });
 
+  test('audio metadata is validated and included in the review hash', () => {
+    const track = {
+      url: 'https://audio.example.test/adhkar.mp3',
+      source: 'Recording source',
+      reciter: 'Named reciter',
+      license: 'CC BY 4.0',
+      duration: 20,
+      playbackAllowed: true,
+      redistributionAllowed: false
+    };
+    const withAudio = entry({ audio: track });
+    assert.deepStrictEqual(validateEntry(withAudio, { requireVerified: false }), []);
+    assert.ok(validateEntry(entry({
+      audio: { ...track, url: 'http://audio.example.test/adhkar.mp3' }
+    }), { requireVerified: false }).some((message) => /invalid audio metadata/i.test(message)));
+    assert.notEqual(
+      contentHash(withAudio),
+      contentHash(entry({ audio: { ...track, license: 'CC BY-SA 4.0' } }))
+    );
+  });
+
   assert.ok(
     validateEntry(e, { requireVerified: false }).length >= 2
   );

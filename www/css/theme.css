@@ -1,0 +1,134 @@
+/* ============================================================
+   MNARAH — منارة — Design Tokens
+   Palette drawn from: dark mushaf leather, emerald mosque tile,
+   gold-leaf calligraphy, warm parchment.
+   ============================================================ */
+
+:root {
+  /* --- Core palette --- */
+  --emerald-950: #0A2E23;
+  --emerald-900: #0E3B2C;
+  --emerald-800: #144E3B;
+  --emerald-700: #1C6349;
+  --emerald-600: #237857;
+  --emerald-500: #2E9270;
+
+  --gold-700: #9C7A1E;
+  --gold-600: #B9922B;
+  --gold-500: #CBA135;
+  --gold-400: #DDBB57;
+  --gold-300: #EBD489;
+
+  --beige-100: #FBF7EE;
+  --beige-200: #F5EEDC;
+  --beige-300: #EDE2C6;
+  --beige-400: #E1D1A8;
+
+  --ink-900: #14201B;
+  --ink-700: #2B3B33;
+  --ink-500: #57685F;
+  --ink-300: #8B9A90;
+
+  --white: #FFFEF9;
+  --error: #9C4237;
+  --success: #2E9270;
+
+  /* --- Semantic (Light / Day) --- */
+  --bg-app: var(--beige-100);
+  --bg-elevated: var(--white);
+  --bg-card-front: linear-gradient(160deg, #FCF9F0 0%, #F3EAD3 100%);
+  --bg-card-back: linear-gradient(160deg, #0E3B2C 0%, #0A2E23 100%);
+  --text-primary: var(--ink-900);
+  --text-secondary: var(--ink-500);
+  --text-on-emerald: var(--beige-100);
+  --accent: var(--gold-500);
+  --accent-strong: var(--gold-600);
+  --border-soft: rgba(20, 32, 27, 0.08);
+  --border-gold: rgba(203, 161, 53, 0.45);
+  --shadow-color: 20, 32, 27;
+  --overlay: rgba(10, 46, 35, 0.55);
+
+  /* --- Typography --- */
+  --font-arabic-display: 'Amiri', 'Traditional Arabic', serif;
+  --font-arabic-ui: 'Cairo', 'Tajawal', sans-serif;
+  --font-latin: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --fs-dhikr-base: 1.65rem;
+  --fs-title: 1.15rem;
+  --fs-meta: 0.85rem;
+
+  /* --- Layout --- */
+  --radius-card: 28px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --card-max-width: 460px;
+  --card-aspect: 0.66;
+
+  /* --- Motion --- */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-flip: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 180ms;
+  --dur-base: 320ms;
+  --dur-slow: 700ms;
+  --dur-flip: 900ms;
+  --motion-scale: 1;
+}
+
+/* --- Dark Mode --- */
+[data-theme="dark"] {
+  --bg-app: #0B1A15;
+  --bg-elevated: #10241C;
+  --bg-card-front: linear-gradient(160deg, #16281F 0%, #0F1D17 100%);
+  --bg-card-back: linear-gradient(160deg, #0A2E23 0%, #071A14 100%);
+  --text-primary: #F3ECDD;
+  --text-secondary: #9FB0A6;
+  --text-on-emerald: #F3ECDD;
+  --border-soft: rgba(243, 236, 221, 0.08);
+  --border-gold: rgba(221, 187, 87, 0.35);
+  --shadow-color: 0, 0, 0;
+  --overlay: rgba(0, 0, 0, 0.65);
+}
+
+/* --- Reduced motion --- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-scale: 0; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-reduced-motion="true"] {
+  --motion-scale: 0;
+}
+[data-reduced-motion="true"] *, [data-reduced-motion="true"] *::before, [data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* --- Font size scale (settings-driven) --- */
+[data-text-size="small"]   { --fs-dhikr-base: 1.35rem; }
+[data-text-size="medium"]  { --fs-dhikr-base: 1.65rem; }
+[data-text-size="large"]   { --fs-dhikr-base: 2rem; }
+[data-text-size="xlarge"]  { --fs-dhikr-base: 2.4rem; }
+
+/* --- High contrast --- */
+[data-contrast="high"] {
+  --border-soft: rgba(20, 32, 27, 0.35);
+  --text-secondary: var(--text-primary);
+}
+[data-theme="dark"][data-contrast="high"] {
+  --border-soft: rgba(243, 236, 221, 0.35);
+}

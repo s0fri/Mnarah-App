@@ -179,6 +179,14 @@ function buildApi(entries) {
                   : entry.virtue?.[lang] || ''
             },
 
+            audio: entry.audio || null,
+            sources: entry.sources,
+            verification: {
+              status: entry.verification?.status || 'unverified',
+              by: entry.verification?.by || '',
+              date: entry.verification?.date || '',
+              hash: entry.verification?.hash || ''
+            },
             verifiedBy: entry.verification?.by || null,
             verifiedOn: entry.verification?.date || null
           };
@@ -323,6 +331,7 @@ function buildApplicationData(entries) {
 
         category: entry.category,
         repeatCount: entry.repeat,
+        audio: entry.audio || null,
 
         translations: Object.fromEntries(
           Object.entries(entry.translations || {})
