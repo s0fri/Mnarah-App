@@ -6,22 +6,46 @@
  *   favorites: union · stats per day: morning/evening OR, prayers/reps max · lifetime: max
  */
 const MnarahSync = (() => {
+  const MAX_HISTORY_DAYS = 400;
+
+  function nonNegativeInteger(value) {
+    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  }
+
   function mergeBackup(local, remote) {
     const l = local || {}, r = remote || {};
     const favorites = {};
-    [l.favorites, r.favorites].forEach((f) => Object.keys(f || {}).forEach((k) => { if (f[k]) favorites[k] = true; }));
+    [l.favorites, r.favorites].forEach((stored) => {
+      const values = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+      Object.keys(values).forEach((key) => {
+        if (values[key] && !['__proto__', 'prototype', 'constructor'].includes(key)) {
+          Object.defineProperty(favorites, key, {
+            value: true, enumerable: true, configurable: true, writable: true
+          });
+        }
+      });
+    });
     const history = {};
-    const days = new Set([...Object.keys((l.stats && l.stats.history) || {}), ...Object.keys((r.stats && r.stats.history) || {})]);
+    const localHistory = l.stats && l.stats.history && typeof l.stats.history === 'object' ? l.stats.history : {};
+    const remoteHistory = r.stats && r.stats.history && typeof r.stats.history === 'object' ? r.stats.history : {};
+    const days = new Set([...Object.keys(localHistory), ...Object.keys(remoteHistory)]
+      .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)));
     days.forEach((d) => {
-      const a = (l.stats && l.stats.history && l.stats.history[d]) || {};
-      const b = (r.stats && r.stats.history && r.stats.history[d]) || {};
+      const a = localHistory[d] && typeof localHistory[d] === 'object' ? localHistory[d] : {};
+      const b = remoteHistory[d] && typeof remoteHistory[d] === 'object' ? remoteHistory[d] : {};
       history[d] = {
         morning: !!(a.morning || b.morning), evening: !!(a.evening || b.evening),
-        prayers: Math.max(a.prayers || 0, b.prayers || 0), reps: Math.max(a.reps || 0, b.reps || 0),
+        prayers: Math.max(nonNegativeInteger(a.prayers), nonNegativeInteger(b.prayers)),
+        reps: Math.max(nonNegativeInteger(a.reps), nonNegativeInteger(b.reps)),
       };
     });
-    const lifetimeReps = Math.max((l.stats && l.stats.lifetimeReps) || 0, (r.stats && r.stats.lifetimeReps) || 0);
-    return { favorites, stats: { history, lifetimeReps } };
+    const recentDays = Object.keys(history).sort().slice(-MAX_HISTORY_DAYS);
+    const retainedHistory = Object.fromEntries(recentDays.map((day) => [day, history[day]]));
+    const lifetimeReps = Math.max(
+      nonNegativeInteger(l.stats && l.stats.lifetimeReps),
+      nonNegativeInteger(r.stats && r.stats.lifetimeReps)
+    );
+    return { favorites, stats: { history: retainedHistory, lifetimeReps } };
   }
 
   const enabled = () => {
@@ -33,7 +57,7 @@ const MnarahSync = (() => {
   async function getDb() {
     if (db) return db;
     await MnarahAuth.ensureFirebase();
-    await MnarahAuth.loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js');
+    await MnarahAuth.loadScript('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js');
     db = window.firebase.firestore();
     return db;
   }

@@ -27,7 +27,7 @@ Available as a Web App / PWA, with Capacitor support for iOS and Android.
 
 ## Requirements
 
-- Node.js 20 or later.
+- Node.js 24 or later (required by the current Capacitor 9 toolchain).
 - npm.
 - Firebase CLI for deployment.
 - Capacitor tooling for native application builds.
@@ -43,7 +43,7 @@ npm install
 Run the application locally:
 
 ```bash
-npx serve .
+npm run dev
 ```
 
 Open the application using the local URL provided by the server.
@@ -53,13 +53,24 @@ Open the application using the local URL provided by the server.
 
 ## Development Commands
 
-### Run Tests
+### Quality Checks
 
 ```bash
+npm run lint
 npm test
+npm run audit
+npm run check
 ```
 
-Runs the automated Node.js test suite.
+ESLint checks application, tooling, and tests; Node’s test runner executes the automated regression suite; `npm audit` checks the installed dependency tree for high-severity advisories.
+
+### Import Athkar API candidates
+
+```bash
+npm run import:athkar-api
+```
+
+Captures the Athkar API morning/evening collection into `data/source/raw/` and `data/source/candidates-athkar-api.json`. It does not modify the canonical reviewed source, split the combined collection into guessed morning/evening lists, or mark any entry as verified. Review each entry’s publication status, references, translations, audio metadata, and exact text before adopting it.
 
 ### Development Data Build
 
@@ -96,6 +107,17 @@ Hisn al-Muslim is supported as a candidate-import source only. Its text,
 translation and recording rights must be verified before content can be
 published; see the provider-specific limits and import instructions in
 [`docs/API.md`](docs/API.md).
+
+### Native Applications (Capacitor 9)
+
+After installing dependencies on Node.js 24 and configuring Firebase native files, create a platform project:
+
+```bash
+npm run cap:add:android
+npm run cap:add:ios
+```
+
+Run only the command for the platform you are creating. iOS builds require macOS and Xcode. During development use `npm run cap:sync:dev`; the production `npm run cap:sync` intentionally refuses to build until the adhkar source is reviewed and approved. See [`docs/NATIVE.md`](docs/NATIVE.md) for Google sign-in, native permissions, audio assets, and device testing.
 
 ### Deployment
 
@@ -140,10 +162,10 @@ Start with the project status document:
 |---|---|
 | `docs/STATUS.md` | Current project status, completed work, and remaining tasks |
 | `MOSQUE.md` | Mosque display mode documentation |
-| `API.md` | API structure and usage |
-| `NATIVE.md` | Capacitor and native application setup |
-| `PRIVACY.md` | Privacy and data handling |
-| `STORE.md` | App store preparation and release requirements |
+| `docs/API.md` | API structure and usage |
+| `docs/NATIVE.md` | Capacitor and native application setup |
+| `docs/PRIVACY.md` | Privacy and data handling |
+| `docs/STORE.md` | App store preparation and release requirements |
 
 ## Project Principles
 

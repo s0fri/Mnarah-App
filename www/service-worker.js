@@ -1,14 +1,16 @@
 /* Mnarah service worker: offline app shell + cached adhkar data.
    Bump VERSION on every release so old caches are dropped. */
-const VERSION = 'mnarah-v4';
+const VERSION = 'mnarah-v6';
 const SHELL = [
   './', 'index.html', 'display.html', 'manifest.json',
   'css/fonts.css', 'css/display.css', 'css/theme.css', 'css/main.css', 'css/responsive.css',
   'js/i18n.js', 'js/vendor/adhan.umd.min.js', 'js/cities.js', 'js/storage.js', 'js/api-client.js', 'js/adhkar-service.js', 'js/audio-player.js', 'js/firebase-config.js', 'js/auth.js', 'js/location.js', 'js/prayer.js', 'js/native.js', 'js/sync.js',
   'js/counter.js', 'js/animations.js', 'js/search.js', 'js/settings.js',
   'js/notifications.js', 'js/adhan.js', 'js/app.js', 'js/display-logic.js', 'js/display.js',
-  'assets/icons/icon-192.png', 'assets/fonts/amiri-arabic-400-normal.woff2', 'assets/fonts/amiri-arabic-700-normal.woff2', 'assets/fonts/amiri-latin-400-normal.woff2', 'assets/fonts/cairo-arabic-wght-normal.woff2', 'assets/fonts/cairo-latin-wght-normal.woff2', 'assets/fonts/inter-latin-wght-normal.woff2',
-  'data/morning.json', 'data/evening.json', 'data/afterPrayer.json',
+  'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png',
+  'assets/audio/adhan.mp3',
+  'assets/fonts/reem-kufi-arabic-wght-normal.woff2', 'assets/fonts/reem-kufi-latin-wght-normal.woff2',
+  'assets/fonts/amiri-arabic-400-normal.woff2', 'assets/fonts/amiri-arabic-700-normal.woff2', 'assets/fonts/amiri-latin-400-normal.woff2', 'assets/fonts/cairo-arabic-wght-normal.woff2', 'assets/fonts/cairo-latin-wght-normal.woff2', 'assets/fonts/inter-latin-wght-normal.woff2',
   'api/v1/manifest.json',
   'api/v1/ar/morning.json', 'api/v1/ar/evening.json', 'api/v1/ar/afterPrayer.json',
   'api/v1/en/morning.json', 'api/v1/en/evening.json', 'api/v1/en/afterPrayer.json',
@@ -101,15 +103,6 @@ self.addEventListener('fetch', (e) => {
         }
         return (await caches.match(req)) || res;
       }).catch(async () => (await caches.match(req)) || Response.error())
-    );
-    return;
-  }
-  const isData = url.pathname.includes('/data/');
-  if (isData) {
-    // Adhkar text: try network first so corrections reach users, fall back to cache offline.
-    e.respondWith(
-      fetch(req).then((res) => { caches.open(VERSION).then((c) => c.put(req, res.clone())); return res; })
-        .catch(() => caches.match(req))
     );
     return;
   }

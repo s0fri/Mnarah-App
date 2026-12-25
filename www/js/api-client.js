@@ -5,6 +5,17 @@
 const MnarahApiClient = (() => {
   const ALLOWED_PATH = /^\.\/api\/v1\/(?:manifest\.json|(?:ar|en|fr)\/(?:morning|evening|afterPrayer)\.json)$/;
   const inFlight = new Map();
+  const REQUEST_TIMEOUT_MS = 15000;
+
+  function requestSignal() {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    }
+    if (typeof AbortController === 'undefined') return undefined;
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    return controller.signal;
+  }
 
   async function digestMatches(text, expected) {
     if (!expected) return true;
@@ -29,7 +40,14 @@ const MnarahApiClient = (() => {
     if (inFlight.has(key)) return inFlight.get(key);
 
     const request = (async () => {
-      const response = await fetch(path, { headers: { Accept: 'application/json' } });
+      const response = await fetch(path, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-cache',
+        credentials: 'same-origin',
+        redirect: 'error',
+        signal: requestSignal()
+      });
       if (!response.ok) throw new Error(`API request failed (${response.status}): ${path}`);
 
       const text = await response.text();

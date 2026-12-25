@@ -6,7 +6,18 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['favorites', 'stats', 'updatedAt'])
-        && request.resource.size() < 200 * 1024;
+        && request.resource.data.keys().hasAll(['favorites', 'stats', 'updatedAt'])
+        && request.resource.data.favorites is map
+        && request.resource.data.favorites.size() <= 1000
+        && request.resource.data.stats is map
+        && request.resource.data.stats.keys().hasOnly(['history', 'lifetimeReps'])
+        && request.resource.data.stats.keys().hasAll(['history', 'lifetimeReps'])
+        && request.resource.data.stats.history is map
+        && request.resource.data.stats.history.size() <= 400
+        && request.resource.data.stats.lifetimeReps is int
+        && request.resource.data.stats.lifetimeReps >= 0
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedAt > 0;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
     // Everything else is closed.

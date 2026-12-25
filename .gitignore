@@ -56,6 +56,10 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 
+# Native Firebase configuration files
+google-services.json
+GoogleService-Info.plist
+
 # Native build artifacts
 android/.gradle/
 android/app/build/

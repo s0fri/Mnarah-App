@@ -24,6 +24,10 @@
 
   const el = (id) => document.getElementById(id);
   let refreshSearchResults = () => {};
+  let appReady = false;
+  let initPromise = null;
+  let prayerRefreshTimer = null;
+  let environmentListenersBound = false;
 
   // Prayer times used for the Adhan and reminders must be real. The
   // fallback table is only a rough placeholder for the card UI, so we
@@ -91,6 +95,14 @@
       ringWrap: el(face + 'RingWrap'), ringProgress: el(face + 'RingProgress'),
       ringLabel: el(face + 'RingLabel'), check: el(face + 'Check'),
       dots: el(face + 'Dots'), favBtn: el(face + 'FavBtn'), listenBtn: el(face + 'ListenBtn'),
+    };
+  }
+
+  function emptySections() {
+    return {
+      morning: { title: '', titles: {}, athkar: [] },
+      evening: { title: '', titles: {}, athkar: [] },
+      afterPrayer: { title: '', titles: {}, athkar: [] }
     };
   }
 
@@ -609,6 +621,10 @@
     const methodKey = MnarahPrayer.resolveMethod(settings, place.loc, place.city);
     MnarahNative.reschedule({ settings, place, methodKey, force: !!force }).then((r) => {
       if (r && r.reason && /^permission-/.test(r.reason)) updatePermissionStatuses();
+      if (r && r.warning) {
+        console.warn('Native notification scheduling warning:', r.warning);
+        MnarahAnimations.showToast(MnarahI18n.t('err.exactAlarm'));
+      }
     });
   }
 
@@ -667,71 +683,96 @@
       })
       .catch((error) => {
         console.error('Unable to load Adhkar in the selected language:', error);
+        state.data = emptySections();
+        state.searchIndex = [];
+        renderAll();
+        if (el('panelSearch').classList.contains('open')) refreshSearchResults();
         MnarahAnimations.showToast(MnarahI18n.t('err.dataLoad'));
       });
   }
 
   async function init() {
-    try {
-      await loadData();
-    } catch (e) {
-      // Do not leave the full-screen splash above the error toast when the
-      // data files are unavailable (for example, an interrupted first load).
-      el('splash').classList.add('hide');
-      MnarahAnimations.showToast(MnarahI18n.t('err.dataLoad'));
+    if (appReady) {
+      renderProfile();
       return;
     }
+    if (initPromise) return initPromise;
 
-    const settings = MnarahStorage.getSettings();
-    MnarahSettings.apply(settings);
-    MnarahI18n.apply();
+    initPromise = (async () => {
+      let contentError = null;
+      try {
+        await loadData();
+      } catch (error) {
+        contentError = error;
+        state.data = emptySections();
+        state.contentVersion = null;
+        state.searchIndex = [];
+        console.error('Adhkar content is unavailable; continuing with offline app features:', error);
+      }
 
-    ['front', 'back'].forEach(bindCardTools);
-    bindPlaceSelects();
-    bindNavArrows();
-    bindNav();
-    bindSearch();
-    bindSettings();
-    updatePermissionStatuses();
-    bindAccount();
-    bindAdhanControls();
-    bindAudioControls();
-    renderProfile();
+      const settings = MnarahStorage.getSettings();
+      MnarahSettings.apply(settings);
+      MnarahI18n.apply();
 
-    MnarahAnimations.enableCardFlip(el('athkarCard'), {
-      onFlip: setFlipped,
-      getFlipped: () => state.flipped
-    });
+      ['front', 'back'].forEach(bindCardTools);
+      bindPlaceSelects();
+      bindNavArrows();
+      bindNav();
+      bindSearch();
+      bindSettings();
+      updatePermissionStatuses();
+      bindAccount();
+      bindAdhanControls();
+      bindAudioControls();
+      renderProfile();
 
-    renderAll();
-    await MnarahNative.refreshPermission();
-    await bootPrayerContext();
-    MnarahSync.start();
-    if (settings.locationEnabled) {
-      MnarahLocation.getCachedOrRequest().then(() => bootPrayerContext());
-    }
-    MnarahNotifications.applyFromSettings(settings, trustedTimes());
+      MnarahAnimations.enableCardFlip(el('athkarCard'), {
+        onFlip: setFlipped,
+        getFlipped: () => state.flipped
+      });
 
-    // Re-check period/prayer context every 2 minutes, and buckets at midnight rollover.
-    setInterval(bootPrayerContext, 2 * 60 * 1000);
+      renderAll();
+      appReady = true;
+      await MnarahNative.refreshPermission();
+      await bootPrayerContext();
+      MnarahSync.start();
+      if (settings.locationEnabled) {
+        MnarahLocation.getCachedOrRequest().then(() => bootPrayerContext());
+      }
+      MnarahNotifications.applyFromSettings(settings, trustedTimes());
 
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      MnarahSettings.apply(MnarahStorage.getSettings());
-    });
+      // Re-check period/prayer context every two minutes. Bind global listeners once.
+      if (!prayerRefreshTimer) prayerRefreshTimer = setInterval(bootPrayerContext, 2 * 60 * 1000);
+      if (!environmentListenersBound) {
+        environmentListenersBound = true;
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+          MnarahSettings.apply(MnarahStorage.getSettings());
+        });
 
-    window.addEventListener('online', () => {
-      loadData()
-        .then(() => {
-          renderAll();
-          refreshSearchResults();
-        })
-        .catch((error) => console.error('Adhkar content refresh failed:', error));
-    });
+        window.addEventListener('online', () => {
+          loadData()
+            .then(() => {
+              renderAll();
+              refreshSearchResults();
+            })
+            .catch((error) => console.error('Adhkar content refresh failed:', error));
+        });
+      }
 
-    setTimeout(() => el('splash').classList.add('hide'), 900);
+      setTimeout(() => {
+        el('splash').classList.add('hide');
+        if (contentError) MnarahAnimations.showToast(MnarahI18n.t('err.dataLoad'));
+      }, 900);
 
-    if ('serviceWorker' in navigator && window.isSecureContext) {
-      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('service-worker.js').catch(() => {});
+      }
+    })();
+
+    try {
+      await initPromise;
+    } finally {
+      initPromise = null;
     }
   }
 
@@ -740,10 +781,31 @@
     el('loginScreen')?.classList.add('hide');
   }
 
+  function showLoginScreen() {
+    el('loginScreen')?.classList.remove('hide');
+  }
+
+  function watchGoogleAuthState() {
+    MnarahAuth.watchAuthState({
+      onSignedIn: (user) => {
+        MnarahStorage.setUser(user);
+        hideLoginScreen();
+        if (appReady) renderProfile();
+        else init();
+      },
+      onSignedOut: () => {
+        const currentUser = MnarahStorage.getUser();
+        if (!currentUser || currentUser.provider !== 'guest') showLoginScreen();
+      }
+    });
+  }
+
   function onLoggedIn(user) {
     MnarahStorage.setUser(user);
     hideLoginScreen();
-    init();
+    if (user && user.provider === 'google') watchGoogleAuthState();
+    if (appReady) renderProfile();
+    else init();
   }
 
   function bindLoginScreen() {
@@ -759,8 +821,12 @@
             MnarahAnimations.showToast(MnarahI18n.t('err.fbOp'));
           } else if (reason.includes('auth/popup-blocked')) {
             MnarahAnimations.showToast(MnarahI18n.t('err.popup'));
-          } else if (reason.includes('auth/popup-closed-by-user') || reason.includes('auth/cancelled-popup-request')) {
+          } else if (reason.includes('SIGN_IN_CANCELED') || reason.includes('auth/popup-closed-by-user') || reason.includes('auth/cancelled-popup-request')) {
             // المستخدم أغلق النافذة بنفسه — لا داعي لإظهار رسالة خطأ
+          } else if (reason.includes('native-auth-plugin-unavailable') ||
+              reason.includes('native-google-credential-missing') || reason.includes('google-native-error')) {
+            console.error('Native Google sign-in is not configured:', reason);
+            MnarahAnimations.showToast(MnarahI18n.t('err.nativeGoogle'));
           } else {
             console.error('Google sign-in failed:', reason);
             MnarahAnimations.showToast(MnarahI18n.t('err.google'));
@@ -786,13 +852,15 @@
     initLanguage();
     bindLoginLanguage();
     bindLoginScreen();
+
     const existingUser = MnarahStorage.getUser();
     if (existingUser) {
       hideLoginScreen();
       init();
+      if (existingUser.provider === 'google') watchGoogleAuthState();
     }
-    // If no user yet, the login screen stays visible (it's shown by
-    // default / not hidden) until one of the login buttons succeeds.
+    // Without a local session, the login screen remains visible until guest
+    // mode is selected or Firebase restores/signs in a Google account.
   }
 
   document.addEventListener('DOMContentLoaded', boot);

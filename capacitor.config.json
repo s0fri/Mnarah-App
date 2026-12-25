@@ -1,5 +1,5 @@
 {
-  "appId": "com.CHANGE_ME.mnarah",
+  "appId": "com.mnarah.mobile",
   "appName": "Mnarah",
   "webDir": "www",
   "server": {
@@ -8,8 +8,33 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_icon",
-      "iconColor": "#0E3B2C",
-      "sound": "adhan_short.wav"
+      "iconColor": "#0B6A4B",
+      "sound": "adhan_short.wav",
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "banner",
+        "list"
+      ]
+    },
+    "FirebaseAuthentication": {
+      "authDomain": "mnarahdhikrcom.firebaseapp.com",
+      "providers": [
+        "google.com"
+      ],
+      "skipNativeAuth": false
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.1",
+        "packageTraits": {
+          "@capacitor-firebase/authentication": [
+            "Google"
+          ]
+        }
+      }
     }
   }
 }

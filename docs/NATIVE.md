@@ -1,10 +1,16 @@
-# iOS / Android (Capacitor)
-1. Edit `capacitor.config.json`: set a real `appId` (e.g. `com.yourname.mnarah`).
-2. `npm install`, then `npm run cap:sync` (builds data, copies the web app to `www/`, syncs).
-3. `npx cap add android` and `npx cap add ios` (iOS needs a Mac with Xcode and CocoaPods).
-4. Adhan sound: copy `native-assets/adhan_short.wav` to `android/app/src/main/res/raw/` and add it to the Xcode target (Copy Bundle Resources). iOS plays notification sounds up to 30 s, so the clip is 28 s; tapping the notification opens the app.
-5. Android: permissions `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM` (Android 12+: user must allow exact alarms), `ACCESS_COARSE_LOCATION`; add a notification icon `ic_stat_icon`.
-6. iOS: Info.plist `NSLocationWhenInUseUsageDescription` ("To calculate prayer times for your location").
-7. Test on real devices with the app closed: Adhan at each time, after reboot, after a time-zone change, in battery-saver mode. Some Android brands (Xiaomi, Huawei, Samsung) kill background apps; tell users to disable battery optimization for Mnarah.
+# iOS / Android (Capacitor 9)
+
+Requirements: Node.js 24+, Android Studio 2026.1.4+ with the Android SDK, and macOS with Xcode 27+ for iOS builds. The project uses the maintained Capacitor 9 line; Capacitor 6 is end-of-support.
+
+The project includes `@capacitor-firebase/authentication` 9.x for native Google sign-in. On native platforms it signs in through the native Firebase SDK, then exchanges the OAuth credential with the Firebase JavaScript SDK so the existing Firestore sync uses the same authenticated account. Web sign-in continues to use Firebase Auth in the browser.
+1. Edit `capacitor.config.json`: set a unique reverse-domain `appId` owned by the publisher before creating store builds. The checked-in `com.mnarah.mobile` value is a starter identifier and must be changed if it is already registered or is not owned by the publisher.
+2. Run `npm install` on Node.js 24+. Use `npm run cap:sync:dev` while developing with the intentionally empty adhkar set. Use `npm run cap:sync` only after the canonical adhkar content is non-empty and reviewed; the release build fails closed otherwise.
+3. Enable **Google** in Firebase Console → Authentication → Sign-in providers. Add the `mnarahdhikrcom.firebaseapp.com` auth domain and the exact web/app domains and bundle IDs to the authorized settings.
+4. Create the native projects with `npm run cap:add:android` and/or `npm run cap:add:ios`. These commands build the development web bundle, add the platform, sync Capacitor, and copy the native assets. iOS requires macOS and Xcode; Capacitor 9 uses Swift Package Manager by default.
+5. For Android, place your Firebase Android app's `google-services.json` at `android/app/google-services.json`, add both debug and Play App Signing SHA-1/SHA-256 fingerprints in Firebase, and set `rgcfaIncludeGoogle = true` in `android/variables.gradle` as required by the authentication plugin.
+6. For iOS, place `GoogleService-Info.plist` in `ios/App/App/` and ensure the iOS Firebase app's bundle ID matches `capacitor.config.json`. The checked-in Capacitor config enables the plugin's Google Swift Package trait.
+7. After adding platform Firebase files, run `npm run cap:sync:dev` again. `tools/sync-native-assets.js` copies the short Adhan clip and notification icon and adds the required Android permissions. On Android 12+, users can disable exact alarms in system settings; if access is unavailable, the app warns that reminders may be delayed.
+8. iOS: Info.plist `NSLocationWhenInUseUsageDescription` ("To calculate prayer times for your location"). Add `adhan_short.wav` to the App target in Xcode under Build Phases → Copy Bundle Resources. iOS notification sounds are limited to 30 seconds; the included clip is 28 seconds.
+9. Test on real devices with the app closed: Adhan at each time, after reboot, after a time-zone change, in battery-saver mode. Some Android brands (Xiaomi, Huawei, Samsung) kill background apps; tell users to disable battery optimization for Mnarah.
 
 The OS holds a limited number of pending notifications (iOS: 64), so the app re-fills the next days each time it opens. A user who does not open the app for about a week stops receiving them; say so in the store description.

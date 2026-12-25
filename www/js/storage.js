@@ -32,7 +32,13 @@ const MnarahStorage = (() => {
   }
 
   function remove(key) {
-    localStorage.removeItem(NS + key);
+    try {
+      localStorage.removeItem(NS + key);
+      return true;
+    } catch (e) {
+      console.warn('MnarahStorage.remove failed', e);
+      return false;
+    }
   }
 
   function todayStr(d = new Date()) {
@@ -125,8 +131,18 @@ const MnarahStorage = (() => {
 
   /* ---------- Favorites ---------- */
   function getFavorites() {
-    const favorites = get('favorites', {});
-    return favorites && typeof favorites === 'object' ? favorites : {};
+    const stored = get('favorites', {});
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+    const favorites = {};
+    Object.keys(stored).forEach((key) => {
+      if (key === '__proto__' || key === 'prototype' || key === 'constructor') return;
+      if (stored[key] === true || stored[key] === false) {
+        Object.defineProperty(favorites, key, {
+          value: stored[key], enumerable: true, configurable: true, writable: true
+        });
+      }
+    });
+    return favorites;
   }
   function toggleFavorite(dhikrId) {
     const favs = getFavorites();
@@ -139,17 +155,40 @@ const MnarahStorage = (() => {
   }
 
   /* ---------- Stats ---------- */
+  function trimStatsHistory(history) {
+    if (!history || typeof history !== 'object' || Array.isArray(history)) return {};
+    const validDays = Object.keys(history)
+      .filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key))
+      .sort();
+    Object.keys(history).forEach((key) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) delete history[key];
+    });
+    validDays.slice(0, Math.max(0, validDays.length - MAX_HISTORY_DAYS))
+      .forEach((key) => delete history[key]);
+    return history;
+  }
+
   function getStats() {
     const defaults = { history: {}, lifetimeReps: 0 };
     const stats = get('stats', defaults);
-    if (!stats || typeof stats !== 'object') return defaults;
+    if (!stats || typeof stats !== 'object' || Array.isArray(stats)) return defaults;
     return {
-      history: stats.history && typeof stats.history === 'object' ? stats.history : {},
-      lifetimeReps: Number.isFinite(stats.lifetimeReps) ? stats.lifetimeReps : 0
+      history: stats.history && typeof stats.history === 'object' && !Array.isArray(stats.history)
+        ? stats.history
+        : {},
+      lifetimeReps: Number.isSafeInteger(stats.lifetimeReps) && stats.lifetimeReps >= 0
+        ? stats.lifetimeReps
+        : 0
     };
   }
   function setStats(stats) {
-    set('stats', stats);
+    const safeStats = stats && typeof stats === 'object' ? stats : {};
+    set('stats', {
+      history: trimStatsHistory(safeStats.history),
+      lifetimeReps: Number.isSafeInteger(safeStats.lifetimeReps) && safeStats.lifetimeReps >= 0
+        ? safeStats.lifetimeReps
+        : 0
+    });
   }
   function recordRep() {
     const stats = getStats();
@@ -325,12 +364,18 @@ const MnarahStorage = (() => {
 
   /* ---------- Utility: Clear all data (for testing/reset) ---------- */
   function clearAllData() {
-    const keys = Object.keys(localStorage);
-    keys.forEach(key => {
-      if (key.startsWith(NS)) {
-        localStorage.removeItem(key);
+    try {
+      const keys = [];
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (key && key.startsWith(NS)) keys.push(key);
       }
-    });
+      keys.forEach((key) => localStorage.removeItem(key));
+      return true;
+    } catch (e) {
+      console.warn('MnarahStorage.clearAllData failed', e);
+      return false;
+    }
   }
 
   /* ---------- Export all methods ---------- */

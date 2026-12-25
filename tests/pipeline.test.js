@@ -149,6 +149,22 @@ test('translation without translator/source/license is rejected', () => {
   );
 });
 
+test('audio metadata is validated even when no translations exist', () => {
+  const track = {
+    url: 'https://audio.example.test/adhkar.mp3',
+    source: 'Recording source',
+    license: 'CC BY 4.0',
+    playbackAllowed: true,
+    redistributionAllowed: false
+  };
+  const noTranslations = entry({ translations: {}, audio: track });
+  assert.deepStrictEqual(validateEntry(noTranslations), []);
+  assert.ok(validateEntry(entry({
+    translations: {},
+    audio: { ...track, url: 'http://audio.example.test/adhkar.mp3' }
+  })).some((message) => /invalid audio metadata/i.test(message)));
+});
+
 test('compare separates vowel-mark-only differences from wording differences', () => {
   const A = [
     {

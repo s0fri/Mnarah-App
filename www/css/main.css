@@ -8,6 +8,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-arabic-ui);
@@ -65,6 +66,7 @@ a { color: inherit; }
   position: relative;
   z-index: 1;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -499,8 +501,9 @@ html[dir="ltr"] .toggle input:checked + .toggle-track::after { transform: transl
 .login-screen {
   position: fixed; inset: 0; z-index: 200;
   display: flex; align-items: center; justify-content: center;
+  overflow-y: auto; overscroll-behavior: contain;
   background: linear-gradient(160deg, var(--emerald-900), var(--emerald-950));
-  padding: var(--space-5);
+  padding: max(var(--space-5), env(safe-area-inset-top)) max(var(--space-5), env(safe-area-inset-right)) max(var(--space-5), env(safe-area-inset-bottom)) max(var(--space-5), env(safe-area-inset-left));
   transition: opacity var(--dur-slow) var(--ease-soft), visibility var(--dur-slow);
 }
 .login-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }

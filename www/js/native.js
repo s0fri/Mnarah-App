@@ -14,10 +14,27 @@ const MnarahNative = (() => {
   const DAYS = 7;
   let perm = 'unknown';
   let lastSignature = null;
+  let localNotificationsPlugin = null;
 
   const isNative = () => !!(typeof window !== 'undefined' && window.Capacitor &&
     typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-  const plugin = () => (isNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+
+  function plugin() {
+    if (!isNative()) return null;
+    const capacitor = window.Capacitor;
+    if (localNotificationsPlugin) return localNotificationsPlugin;
+    if (capacitor.Plugins?.LocalNotifications) {
+      localNotificationsPlugin = capacitor.Plugins.LocalNotifications;
+      return localNotificationsPlugin;
+    }
+    // Capacitor 3+ recommends registerPlugin(); this also supports native
+    // plugin headers without relying on the deprecated global Plugins map.
+    if (typeof capacitor.registerPlugin === 'function') {
+      localNotificationsPlugin = capacitor.registerPlugin('LocalNotifications');
+      return localNotificationsPlugin;
+    }
+    return null;
+  }
 
   const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
   const addMin = (d, m) => new Date(d.getTime() + m * 60000);
@@ -86,13 +103,19 @@ const MnarahNative = (() => {
       try { await LN.createChannel({ id: 'reminders', name: 'Reminders', importance: 3, vibration: false }); } catch (e) { /* iOS */ }
       const days = MnarahPrayer.computeRange(place.lat, place.lon, new Date(), DAYS, methodKey, settings.prayerAdjust);
       const items = buildSchedule({ days, settings, t: MnarahI18n.t });
-      await LN.schedule({ notifications: items.map((i) => ({
+      const scheduleResult = await LN.schedule({ notifications: items.map((i) => ({
         id: i.id, title: i.title, body: i.body,
         schedule: { at: i.at, allowWhileIdle: true },
         channelId: i.channel, ...(i.sound ? { sound: i.sound } : {}),
       })) });
       lastSignature = signature;
-      return { ok: true, scheduled: items.length };
+      return {
+        ok: true,
+        scheduled: items.length,
+        warning: scheduleResult && scheduleResult.warning
+          ? scheduleResult.warning.message || 'Exact alarm access is unavailable; notifications may be delayed.'
+          : null
+      };
     } catch (e) {
       return { ok: false, reason: String(e && e.message || e) };
     }

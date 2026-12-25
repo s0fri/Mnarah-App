@@ -3,7 +3,7 @@
 
 > **Current status:** Development and verification stage.
 >
-> Automated tests: **45 passing, 0 failing** (latest full run).
+> Automated tests: **57 passing, 0 failing** in the latest run. ESLint and `npm audit` are configured as project checks; run them after installing dependencies on Node.js 24+.
 >
 > Passing tests do not mean the application is fully production-ready.
 
@@ -19,7 +19,11 @@
 - Prevented unreliable fake-time Adhan behavior.
 - Added and tested service worker functionality.
 - Improved security headers and Content Security Policy.
-- Added Firestore security rules.
+- Added Firestore security rules with per-user access, schema checks, and bounded backup maps.
+- Added safe local-storage handling and bounded synchronized statistics history.
+- Added request timeouts and fail-closed content/audio URL validation.
+- Added ESLint flat configuration and a high-severity npm audit check.
+- Upgraded the native toolchain to maintained Capacitor 9 packages and Firebase JS SDK 13.5.1.
 
 ### Phase 2 — Internationalization
 
@@ -72,8 +76,8 @@ Implemented:
 - Generated API output under `api/v1/`.
 - Same-origin API validation, checksums, offline snapshots and service-worker
   caching.
-- Hisn al-Muslim candidate importer for chapters 27 and 25, gated on explicit
-  rights confirmation and retaining unverified provenance.
+- Hisn al-Muslim candidate importer for chapters 27 and 25, retaining unverified provenance.
+- Athkar API candidate importer for the combined morning/evening collection, preserving raw payloads, publication status, references, translations, and recording metadata without changing canonical reviewed data.
 - Native audio controls and per-recording offline caching gated on explicit
   playback, redistribution and persistent-storage permission.
 - Optional Google sign-in.
@@ -101,8 +105,11 @@ Implemented:
 
 - Dedicated mosque display page: `display.html`.
 - Mosque display documentation: `MOSQUE.md`.
-- Capacitor wrapper configuration.
-- Native integration documentation: `NATIVE.md`.
+- Capacitor 9 wrapper configuration and Local Notifications plugin registration.
+- Native Google authentication through the Capacitor Firebase Authentication plugin, bridged into the Firebase JavaScript session for optional Firestore sync.
+- Native asset synchronization for Android permissions, notification icon, and Adhan clip.
+- Standard and maskable 512px PWA icons.
+- Native integration documentation: `docs/NATIVE.md`.
 
 **Important:** Native functionality still requires real-device validation.
 
@@ -126,12 +133,13 @@ The following tasks cannot be considered complete until the required human revie
 | Verified adhkar | Import content, compare independent sources, and obtain qualified review. |
 | English and French translations | Confirm translator, source, and license information for every translation. |
 | Hisn al-Muslim content | Establish text redistribution rights before importing; the French endpoint and sufficient citation/translator metadata are unavailable. |
+| Athkar API content | Current morning/evening collection records are draft and have empty references/translations; verify each record and preserve combined time-of-day variants before publication. |
 | Adhkar recordings | Confirm HTTPS availability, reciter attribution, license, duration and playback/redistribution rights before enabling recordings. |
 | Religious content approval | Have a qualified reviewer verify Arabic wording, references, and translations. |
 | Native application builds | Build Android and iOS applications using the required development environments. |
+| Native Google authentication | Add platform Firebase config files, SHA fingerprints, and validate Google sign-in on real devices. |
 | Real-device Adhan testing | Test notifications with the application closed and under different device states. |
 | Developer accounts | Set up Google Play and Apple Developer accounts, complete identity checks, and signing. |
-| Application icons | Prepare `icon-512.png` and `icon-maskable-512.png`. |
 | Store screenshots | Prepare screenshots and required promotional assets. |
 | Firebase configuration | Restrict API keys, enable App Check, configure authorized domains, and deploy security rules. |
 | Adhan audio rights | Confirm permission to use `adhan.mp3` and its derived 28-second clip. |
@@ -143,7 +151,7 @@ The following tasks cannot be considered complete until the required human revie
 
 ## 3. Religious Data Integrity
 
-The source data files are intentionally empty until authentic content is imported and reviewed. The Hisn importer captures only an unverified candidate and refuses to overwrite the canonical source.
+The source data files are intentionally empty until authentic content is imported and reviewed. Both Hisn al-Muslim and Athkar API importers capture unverified candidates and refuse to overwrite the canonical source. The mosque display now reads the same verified versioned API and offline snapshot as the main app.
 
 Required workflow:
 
@@ -192,7 +200,7 @@ Required tests:
 - Notification cancellation and rescheduling.
 - Battery optimization and background restrictions.
 
-Native builds require Android Studio and Xcode (Xcode requires macOS).
+Native builds require Node.js 24+, Android Studio 2026.1.4+ and Xcode 27+ on macOS.
 
 ---
 

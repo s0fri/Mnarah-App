@@ -104,6 +104,39 @@ verified or to publish its output without checking the raw payload, exact
 Arabic, references, repetition guidance, translation provenance, license and
 qualified review.
 
+### Athkar API (`athkar.thkee.com`) — candidate importer
+
+Documentation: [Quick start](https://athkar.thkee.com/en/quickstart/),
+[content model](https://athkar.thkee.com/en/concepts/), and
+[audio guide](https://athkar.thkee.com/en/guides/audio/). The provider states
+that its content and recordings are free for any use. Its API is currently
+documented as beta, and each dhikr carries a publication state (`draft`,
+`in_review`, or `published`). The collection endpoint used by Mnarah is
+`https://athkar-api.thkeecdn.com/v1/collections/morning-evening`. It returns a
+combined morning/evening collection; each item supplies `position`,
+`repeat_count`, and a dhikr record with Arabic text, time-of-day metadata,
+references, translations, and recordings when available.
+
+The live collection evaluated for this integration contained 24 entries, but
+the returned records were marked `draft` and had empty reference and
+translation arrays. The importer at `tools/import-athkar-api.js` preserves the
+raw response and creates `data/source/candidates-athkar-api.json`. It never
+modifies `data/source/adhkar.json`, assigns a human reviewer, or marks content
+verified. The combined collection is not split into separate morning and
+evening lists by guessing; `time_of_day` and the source wording must be reviewed
+first. The provider’s published status is useful provenance, but it does not replace
+Mnarah’s qualified review and per-entry reference checks.
+
+Run it with:
+
+```bash
+npm run import:athkar-api
+```
+
+Audio candidates are recorded as provider metadata only. They are not enabled
+in the application until a reviewed canonical entry contains a valid recording
+record with explicit playback and redistribution permissions.
+
 ### Hisn al-Muslim (`hisnmuslim.com`) — candidate importer only
 
 The public API index inspected for this integration is

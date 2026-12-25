@@ -23,14 +23,15 @@
   .app { max-width: 1100px; margin: 0 auto; }
   .stage {
     display: grid;
-    grid-template-columns: 1fr minmax(420px, 480px) 1fr;
-    align-items: start;
-    gap: var(--space-7);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: var(--space-5);
     padding-top: var(--space-7);
   }
-  .card-scene { grid-column: 2; }
-  .stats-strip { grid-column: 2; }
-  .side-panel-left, .side-panel-right { display: block; }
+  .period-pill, .card-scene, .flip-nav, .stats-strip { grid-column: 1; }
+  .period-pill, .flip-nav { justify-self: center; }
+  .card-scene, .stats-strip { justify-self: center; }
   .bottom-nav { max-width: 480px; margin: 0 auto; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); margin-bottom: var(--space-5); position: static; backdrop-filter: none; background: var(--bg-elevated); box-shadow: 0 8px 30px rgba(var(--shadow-color), 0.1); }
 }
 

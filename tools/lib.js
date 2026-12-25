@@ -94,90 +94,73 @@ function validateEntry(entry, { requireVerified = false } = {}) {
     errors.push(`${where}: missing or invalid Arabic text`);
   }
 
-  // Source validation
+  // Source validation. Source labels are user-visible attribution, so require them.
   if (
     !Array.isArray(entry.sources) ||
     !entry.sources.length ||
-    entry.sources.some(
-      (source) =>
-        !source ||
-        typeof source !== 'object' ||
-        Array.isArray(source)
-    )
+    entry.sources.some((source) => {
+      if (!source || typeof source !== 'object' || Array.isArray(source) ||
+          typeof source.name !== 'string' || !source.name.trim()) return true;
+      if (source.url == null || source.url === '') return false;
+      try {
+        const url = new URL(source.url);
+        return url.protocol !== 'https:' || !!url.username || !!url.password;
+      } catch {
+        return true;
+      }
+    })
   ) {
-    errors.push(`${where}: needs at least one valid source object`);
+    errors.push(`${where}: needs valid source objects with names and HTTPS URLs`);
   }
 
-  // Translations validation
+  // Translations validation.
   if (
     entry.translations != null &&
-    (
-      typeof entry.translations !== 'object' ||
-      Array.isArray(entry.translations)
-    )
+    (typeof entry.translations !== 'object' || Array.isArray(entry.translations))
   ) {
     errors.push(`${where}: translations must be an object`);
   }
 
   for (const lang of LANGS) {
     const translation = entry.translations?.[lang];
+    if (!translation) continue;
 
-    if (translation) {
-      if (
-        typeof translation !== 'object' ||
-        Array.isArray(translation)
-      ) {
-        errors.push(`${where}: ${lang} translation must be an object`);
-        continue;
-      }
+    if (typeof translation !== 'object' || Array.isArray(translation)) {
+      errors.push(`${where}: ${lang} translation must be an object`);
+      continue;
+    }
+    if (typeof translation.text !== 'string' || !translation.text.trim()) {
+      errors.push(`${where}: ${lang} translation has no text`);
+    }
+    if (typeof translation.translator !== 'string' || !translation.translator.trim() ||
+        typeof translation.source !== 'string' || !translation.source.trim()) {
+      errors.push(`${where}: ${lang} translation needs translator + source`);
+    }
+    if (typeof translation.license !== 'string' || !translation.license.trim()) {
+      errors.push(`${where}: ${lang} translation needs a license note`);
+    }
+  }
 
-      if (entry.audio != null) {
-        const audio = entry.audio;
-        let audioUrl;
-        try {
-          audioUrl = new URL(audio.url);
-        } catch {
-          audioUrl = null;
-        }
-        if (
-          !audio ||
-          typeof audio !== 'object' ||
-          Array.isArray(audio) ||
-          !audioUrl ||
-          audioUrl.protocol !== 'https:' ||
-          audioUrl.username ||
-          audioUrl.password ||
-          typeof audio.source !== 'string' ||
-          !audio.source.trim() ||
-          typeof audio.license !== 'string' ||
-          !audio.license.trim() ||
-          (audio.reciter != null && typeof audio.reciter !== 'string') ||
-          (audio.duration != null && (!Number.isFinite(audio.duration) || audio.duration < 0)) ||
-          typeof audio.playbackAllowed !== 'boolean' ||
-          typeof audio.redistributionAllowed !== 'boolean'
-        ) {
-          errors.push(`${where}: invalid audio metadata or insecure audio URL`);
-        }
-      }
-
-      if (
-        typeof translation.text !== 'string' ||
-        !translation.text.trim()
-      ) {
-        errors.push(`${where}: ${lang} translation has no text`);
-      }
-
-      if (!translation.translator || !translation.source) {
-        errors.push(
-          `${where}: ${lang} translation needs translator + source`
-        );
-      }
-
-      if (!translation.license) {
-        errors.push(
-          `${where}: ${lang} translation needs a license note`
-        );
-      }
+  // Audio validation must run even when an entry has no translations.
+  if (entry.audio != null) {
+    const audio = entry.audio;
+    let audioUrl;
+    try {
+      audioUrl = new URL(audio.url);
+    } catch {
+      audioUrl = null;
+    }
+    if (
+      !audio || typeof audio !== 'object' || Array.isArray(audio) ||
+      !audioUrl || audioUrl.protocol !== 'https:' || audioUrl.username || audioUrl.password ||
+      typeof audio.source !== 'string' || !audio.source.trim() ||
+      typeof audio.license !== 'string' || !audio.license.trim() ||
+      (audio.reciter != null && typeof audio.reciter !== 'string') ||
+      (audio.duration != null && (!Number.isFinite(audio.duration) || audio.duration < 0)) ||
+      typeof audio.playbackAllowed !== 'boolean' ||
+      typeof audio.redistributionAllowed !== 'boolean'
+    ) {
+      errors.push(`${where}: invalid audio metadata or insecure audio URL`);
     }
   }
 

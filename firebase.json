@@ -2,6 +2,15 @@
   "hosting": {
     "public": ".",
     "ignore": [
+      "data/*.json",
+      "eslint.config.js",
+      "npm-shrinkwrap.json",
+      "package-lock.json",
+      "capacitor.config.json",
+      "ios/**",
+      "android/**",
+      "native-assets/**",
+      "www/**",
       "firebase.json",
       "firestore.rules",
       "tools/**",
@@ -10,6 +19,9 @@
       "data/source/**",
       "package.json",
       "**/node_modules/**",
+      "**/*.zip",
+      "**/*.rar",
+      "**/*.7z",
       "**/.*"
     ],
     "headers": [

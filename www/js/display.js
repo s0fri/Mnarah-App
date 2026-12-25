@@ -16,19 +16,39 @@
   const t = MnarahI18n.t;
 
   const h12 = Q.get('h12') === '1';
-  const rotateMs = Math.max(8, Number(Q.get('rotate')) || 25) * 1000;
-  const silenceMin = Number.isFinite(Number(Q.get('silence'))) && Q.get('silence') !== null ? Number(Q.get('silence')) : 10;
-  const hijriOffset = Number(Q.get('hijri')) || 0;
+  const rotateSeconds = Number(Q.get('rotate'));
+  const rotateMs = Math.min(3600, Math.max(8, Number.isFinite(rotateSeconds) && rotateSeconds > 0 ? rotateSeconds : 25)) * 1000;
+  const silenceParam = Q.get('silence');
+  const requestedSilence = silenceParam === null ? NaN : Number(silenceParam);
+  const silenceMin = Number.isFinite(requestedSilence)
+    ? Math.min(60, Math.max(0, requestedSilence))
+    : 10;
+  const requestedHijriOffset = Number(Q.get('hijri'));
+  const hijriOffset = Number.isFinite(requestedHijriOffset)
+    ? Math.min(2, Math.max(-2, requestedHijriOffset))
+    : 0;
   const iqama = L.parseIqama(Q.get('iqama'));
   const adjustments = {};
-  String(Q.get('adjust') || '').split(',').forEach((p) => { const [k, v] = p.split(':'); if (k && Number.isFinite(Number(v))) adjustments[k] = Number(v); });
+  String(Q.get('adjust') || '').split(',').forEach((p) => {
+    const [key, rawValue] = p.split(':');
+    const prayer = String(key || '').toLowerCase();
+    const value = Number(rawValue);
+    if (['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].includes(prayer) &&
+        rawValue !== undefined && Number.isFinite(value)) {
+      adjustments[prayer] = Math.min(30, Math.max(-30, value));
+    }
+  });
 
   /* ---- place ---- */
   const city = Q.get('city') ? MnarahCities.byId(Q.get('city')) : null;
-  const lat = city ? city.lat : parseFloat(Q.get('lat'));
-  const lon = city ? city.lon : parseFloat(Q.get('lon'));
+  const latitudeParam = Q.get('lat');
+  const longitudeParam = Q.get('lon');
+  const lat = city ? city.lat : latitudeParam === null ? NaN : Number(latitudeParam);
+  const lon = city ? city.lon : longitudeParam === null ? NaN : Number(longitudeParam);
+  const validCoordinates = Number.isFinite(lat) && Number.isFinite(lon) &&
+    lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
   $('mosqueName').textContent = Q.get('name') || (city ? city.name[lang] : '');
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+  if (!validCoordinates) {
     const p = $('problem'); p.hidden = false; p.textContent = t('mosque.noLocation');
   }
   const methodKey = MnarahPrayer.resolveMethod({ calculationMethod: Q.get('method') || 'auto' }, { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, city);
@@ -45,7 +65,7 @@
   let dateKey = null, day = null, tomorrowFajr = null;
   function loadDay(now) {
     dateKey = MnarahStorage.todayStr(now);
-    if (!Number.isFinite(lat)) return;
+    if (!validCoordinates) return;
     day = MnarahPrayer.computeDay(lat, lon, now, methodKey, adjustments);
     const tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
     tomorrowFajr = MnarahPrayer.computeDay(lat, lon, tm, methodKey, adjustments).Fajr;
@@ -87,7 +107,11 @@
     soundBtn.addEventListener('click', () => {
       armed = true; soundBtn.hidden = true;
       audio = new Audio('assets/audio/adhan.mp3');
-      audio.volume = Math.min(1, Math.max(0, Number(Q.get('volume')) || 0.8));
+      const volumeParam = Q.get('volume');
+      const requestedVolume = volumeParam === null ? 0.8 : Number(volumeParam);
+      audio.volume = Number.isFinite(requestedVolume)
+        ? Math.min(1, Math.max(0, requestedVolume))
+        : 0.8;
       audio.play().then(() => { audio.pause(); audio.currentTime = 0; }).catch(() => {}); // unlock playback
     });
   }
@@ -106,11 +130,18 @@
 
   /* ---- adhkar rotation (only verified data; hidden if none) ---- */
   const cache = {};
+  let contentPromise = null;
   let idx = 0, lastRotate = 0, shown = null;
   async function load(section) {
     if (cache[section]) return cache[section];
-    try { const r = await fetch(`data/${section}.json`, { cache: 'no-cache' }); cache[section] = (await r.json()).athkar || []; }
-    catch (e) { cache[section] = []; }
+    try {
+      contentPromise ||= MnarahAdhkarService.load(lang);
+      const content = await contentPromise;
+      cache[section] = content.sections[section]?.athkar || [];
+    } catch (error) {
+      console.error('Unable to load verified mosque-display adhkar:', error);
+      cache[section] = [];
+    }
     return cache[section];
   }
   function sectionFor(now, ph) {
@@ -125,7 +156,7 @@
     lastRotate = now.getTime();
     const list = await load(sectionFor(now, ph));
     const box = $('adhkar');
-    if (!list.length) { box.hidden = true; return; }
+    if (!list.length) { shown = null; box.hidden = true; return; }
     const d = list[idx++ % list.length];
     box.hidden = false; shown = d;
     const ar = $('adhkarAr'); ar.textContent = d.text;
@@ -181,6 +212,13 @@
   /* ---- keep the screen on, work offline ---- */
   async function wake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) { /* not available */ } }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  window.addEventListener('online', () => {
+    contentPromise = null;
+    Object.keys(cache).forEach((key) => delete cache[key]);
+    shown = null;
+    lastRotate = 0;
+    tick();
+  });
   wake();
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 

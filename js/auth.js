@@ -46,34 +46,72 @@ const MnarahAuth = (() => {
   let signInPromise = null;
   let authStateUnsubscribe = null;
   let authStateWatchPromise = null;
+  let nativeAuthPlugin = null;
+  const scriptLoads = new Map();
 
   function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      if (document.querySelector(`script[src="${src}"]`)) {
-        return resolve();
+    let url;
+    try {
+      url = new URL(src, window.location.href);
+    } catch {
+      return Promise.reject(new Error('Invalid Firebase script URL.'));
+    }
+    if (url.protocol !== 'https:' || url.hostname !== 'www.gstatic.com' ||
+        !url.pathname.startsWith('/firebasejs/13.5.1/') ||
+        !/^firebase-(app|auth|firestore)-compat\.js$/.test(url.pathname.split('/').pop())) {
+      return Promise.reject(new Error('Refusing an untrusted Firebase script URL.'));
+    }
+    const scriptUrl = url.href;
+    if (scriptLoads.has(scriptUrl)) return scriptLoads.get(scriptUrl);
+
+    const promise = new Promise((resolve, reject) => {
+      const existing = [...document.scripts].find((script) => script.src === scriptUrl);
+      const script = existing || document.createElement('script');
+      const scriptName = url.pathname.split('/').pop();
+      const firebaseReadyForScript = scriptName === 'firebase-app-compat.js'
+        ? typeof window.firebase?.initializeApp === 'function'
+        : scriptName === 'firebase-auth-compat.js'
+          ? typeof window.firebase?.auth === 'function'
+          : typeof window.firebase?.firestore === 'function';
+      if (script.dataset.mnarahLoaded === 'true' || (existing && firebaseReadyForScript)) {
+        resolve();
+        return;
       }
-      const s = document.createElement('script');
-      s.src = src;
-      s.async = true;
-      s.defer = true;
-      s.onload = () => {
+      const cleanup = () => {
+        script.removeEventListener('load', onLoad);
+        script.removeEventListener('error', onError);
+      };
+      const onLoad = () => {
+        cleanup();
+        script.dataset.mnarahLoaded = 'true';
         resolve();
       };
-      s.onerror = (err) => {
-        console.error('Failed to load: ' + src, err);
-        reject(err);
+      const onError = () => {
+        cleanup();
+        if (!existing) script.remove();
+        scriptLoads.delete(scriptUrl);
+        reject(new Error(`Failed to load Firebase script: ${scriptUrl}`));
       };
-      document.head.appendChild(s);
+      script.addEventListener('load', onLoad, { once: true });
+      script.addEventListener('error', onError, { once: true });
+      if (!existing) {
+        script.src = scriptUrl;
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
     });
+    scriptLoads.set(scriptUrl, promise);
+    return promise;
   }
 
   function ensureFirebase() {
     if (firebaseReady) return firebaseReady;
 
 
-    firebaseReady = loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js')
+    firebaseReady = loadScript('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js')
       .then(() => {
-        return loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js');
+        return loadScript('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js');
       })
       .then(() => {
 
@@ -120,6 +158,46 @@ const MnarahAuth = (() => {
     };
   }
 
+  function isNativePlatform() {
+    return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' &&
+      window.Capacitor.isNativePlatform());
+  }
+
+  function getNativeAuthPlugin() {
+    if (!isNativePlatform()) return null;
+    if (nativeAuthPlugin) return nativeAuthPlugin;
+    if (window.Capacitor.Plugins?.FirebaseAuthentication) {
+      nativeAuthPlugin = window.Capacitor.Plugins.FirebaseAuthentication;
+    } else if (typeof window.Capacitor.registerPlugin === 'function') {
+      nativeAuthPlugin = window.Capacitor.registerPlugin('FirebaseAuthentication');
+    }
+    return nativeAuthPlugin;
+  }
+
+  async function authenticateWithGoogle(firebase) {
+    if (!isNativePlatform()) return authInstance.signInWithPopup(googleProvider);
+
+    const nativeAuth = getNativeAuthPlugin();
+    if (!nativeAuth || typeof nativeAuth.signInWithGoogle !== 'function') {
+      throw new Error('native-auth-plugin-unavailable');
+    }
+
+    const nativeResult = await nativeAuth.signInWithGoogle();
+    const oauthCredential = nativeResult && nativeResult.credential;
+    if (!oauthCredential || (!oauthCredential.idToken && !oauthCredential.accessToken)) {
+      throw new Error('native-google-credential-missing');
+    }
+
+    // Native Google sign-in authenticates the native Firebase SDK. Exchange
+    // its OAuth credential with the Firebase JS SDK too, so Firestore sync and
+    // the existing auth-state listener share the same authenticated user.
+    const credential = firebase.auth.GoogleAuthProvider.credential(
+      oauthCredential.idToken || null,
+      oauthCredential.accessToken || null
+    );
+    return authInstance.signInWithCredential(credential);
+  }
+
   function signInWithGoogle({ onSuccess, onError }) {
 
     if (signInPromise) {
@@ -134,9 +212,7 @@ const MnarahAuth = (() => {
     }
 
     signInPromise = ensureFirebase()
-      .then((firebase) => {
-        return authInstance.signInWithPopup(googleProvider);
-      })
+      .then((firebase) => authenticateWithGoogle(firebase))
       .then((result) => {
         const profile = toProfile(result.user);
         MnarahStorage.setUser(profile);
@@ -168,7 +244,8 @@ const MnarahAuth = (() => {
           errorMessage = 'كلمة المرور غير صحيحة';
         }
 
-        onError('google-firebase-error:' + (err?.code || err?.message || 'unknown'));
+        const provider = isNativePlatform() ? 'google-native-error:' : 'google-firebase-error:';
+        onError(provider + (err?.code || err?.message || 'unknown'));
       })
       .finally(() => {
         signInPromise = null;
@@ -234,20 +311,36 @@ const MnarahAuth = (() => {
   }
 
   async function signOut() {
+    let signOutError = null;
     try {
+      const storedProfile = MnarahStorage.getUser();
+      const nativeAuth = storedProfile && storedProfile.provider === 'google'
+        ? getNativeAuthPlugin()
+        : null;
+      if (nativeAuth && typeof nativeAuth.signOut === 'function') {
+        try {
+          await nativeAuth.signOut();
+        } catch (error) {
+          signOutError = error;
+        }
+      }
+
       if (!authInstance && window.firebase?.apps?.length) {
         authInstance = window.firebase.auth();
       }
       if (authInstance) {
-        await authInstance.signOut();
-      } else {
-        MnarahStorage.clearUser();
+        try {
+          await authInstance.signOut();
+        } catch (error) {
+          signOutError = signOutError || error;
+        }
       }
-    } catch (e) {
-      console.error('Error signing out from Firebase:', e);
-      throw e;
     } finally {
       MnarahStorage.clearUser();
+    }
+    if (signOutError) {
+      console.error('Error signing out from Firebase:', signOutError);
+      throw signOutError;
     }
   }
 
@@ -270,11 +363,3 @@ const MnarahAuth = (() => {
   };
 })();
 
-document.addEventListener('DOMContentLoaded', () => {
-  MnarahAuth.watchAuthState({
-    onSignedIn: (user) => {
-    },
-    onSignedOut: () => {
-    }
-  });
-});

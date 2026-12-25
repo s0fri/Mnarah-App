@@ -108,15 +108,87 @@ test('native schedule: respects settings, limit, ordering and future-only', () =
   assert.strictEqual(late.length, 0, 'past times are never scheduled');
 });
 
+test('Capacitor 9 native bridge registers LocalNotifications when the legacy global map is absent', async () => {
+  const originalWindow = global.window;
+  let registeredName = null;
+  global.window = {
+    Capacitor: {
+      isNativePlatform: () => true,
+      registerPlugin: (name) => {
+        registeredName = name;
+        return { checkPermissions: async () => ({ display: 'granted' }) };
+      }
+    }
+  };
+  try {
+    assert.equal(await Native.refreshPermission(), 'granted');
+    assert.equal(registeredName, 'LocalNotifications');
+  } finally {
+    if (originalWindow === undefined) delete global.window;
+    else global.window = originalWindow;
+  }
+});
+
+test('native Google authentication is configured and bridges native credentials into Firebase JS', () => {
+  const packageJson = JSON.parse(read('package.json'));
+  assert.ok(packageJson.dependencies['@capacitor-firebase/authentication'].startsWith('^9.'));
+  const config = JSON.parse(read('capacitor.config.json'));
+  assert.deepStrictEqual(config.plugins.FirebaseAuthentication.providers, ['google.com']);
+  assert.deepStrictEqual(
+    config.experimental.ios.spm.packageTraits['@capacitor-firebase/authentication'],
+    ['Google']
+  );
+  const auth = read('js/auth.js');
+  assert.match(auth, /registerPlugin\('FirebaseAuthentication'\)/);
+  assert.match(auth, /signInWithCredential/);
+  assert.match(auth, /signInWithGoogle/);
+});
+
+test('Android native asset sync inserts permissions idempotently', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { ensureAndroidPermissions } = require('../tools/sync-native-assets');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mnarah-android-'));
+  const manifest = path.join(dir, 'AndroidManifest.xml');
+  try {
+    fs.writeFileSync(manifest, '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n<application />\n</manifest>');
+    ensureAndroidPermissions(manifest);
+    ensureAndroidPermissions(manifest);
+    const xml = fs.readFileSync(manifest, 'utf8');
+    assert.equal((xml.match(/android.permission.POST_NOTIFICATIONS/g) || []).length, 1);
+    assert.equal((xml.match(/android.permission.SCHEDULE_EXACT_ALARM/g) || []).length, 1);
+    assert.equal((xml.match(/android.permission.ACCESS_COARSE_LOCATION/g) || []).length, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('sync merge never loses data', () => {
-  const a = { favorites: { x: true }, stats: { history: { d1: { morning: true, evening: false, prayers: 1, reps: 10 } }, lifetimeReps: 50 } };
-  const b = { favorites: { y: true }, stats: { history: { d1: { morning: false, evening: true, prayers: 3, reps: 4 }, d2: { morning: true, evening: false, prayers: 0, reps: 7 } }, lifetimeReps: 80 } };
+  const a = { favorites: { x: true }, stats: { history: { '2026-12-19': { morning: true, evening: false, prayers: 1, reps: 10 } }, lifetimeReps: 50 } };
+  const b = { favorites: { y: true }, stats: { history: { '2026-12-19': { morning: false, evening: true, prayers: 3, reps: 4 }, '2026-12-20': { morning: true, evening: false, prayers: 0, reps: 7 } }, lifetimeReps: 80 } };
   const m = Sync.mergeBackup(a, b);
   assert.deepStrictEqual(m.favorites, { x: true, y: true });
-  assert.deepStrictEqual(m.stats.history.d1, { morning: true, evening: true, prayers: 3, reps: 10 });
-  assert.ok(m.stats.history.d2);
+  assert.deepStrictEqual(m.stats.history['2026-12-19'], { morning: true, evening: true, prayers: 3, reps: 10 });
+  assert.ok(m.stats.history['2026-12-20']);
   assert.strictEqual(m.stats.lifetimeReps, 80);
   assert.deepStrictEqual(Sync.mergeBackup(a, null).favorites, { x: true });
+});
+
+test('sync merge bounds history and sanitizes corrupted counters', () => {
+  const history = {};
+  for (let day = 1; day <= 405; day++) {
+    const date = new Date(Date.UTC(2025, 0, day)).toISOString().slice(0, 10);
+    history[date] = { morning: day % 2 === 0, evening: false, prayers: day, reps: day };
+  }
+  const merged = Sync.mergeBackup(
+    { favorites: {}, stats: { history, lifetimeReps: 500 } },
+    { favorites: {}, stats: { history: { '2026-12-20': { reps: -9, prayers: NaN } }, lifetimeReps: -1 } }
+  );
+  assert.equal(Object.keys(merged.stats.history).length, 400);
+  assert.equal(merged.stats.history['2026-12-20'].reps, 0);
+  assert.equal(merged.stats.history['2026-12-20'].prayers, 0);
+  assert.equal(merged.stats.lifetimeReps, 500);
 });
 
 test('service worker precaches only files that exist', () => {
@@ -127,6 +199,8 @@ test('service worker precaches only files that exist', () => {
 test('Capacitor web build includes the static content API', () => {
   const buildScript = read('tools/build-www.js');
   assert.doesNotMatch(buildScript, /'api'/);
+  assert.match(buildScript, /'data'/);
+  assert.match(buildScript, /'eslint.config.js'/);
   const shell = read('service-worker.js');
   assert.match(shell, /api\/v1\/manifest\.json/);
   for (const language of ['ar', 'en', 'fr']) {
@@ -134,6 +208,45 @@ test('Capacitor web build includes the static content API', () => {
       assert.ok(fs.existsSync(path.join(root, 'api/v1', language, `${section}.json`)));
     }
   }
+});
+
+test('PWA manifest references real standard and maskable icon assets', () => {
+  const manifest = JSON.parse(read('manifest.json'));
+  assert.ok(manifest.icons.length >= 3);
+  manifest.icons.forEach((icon) => {
+    assert.ok(fs.existsSync(path.join(root, icon.src)), `missing PWA icon ${icon.src}`);
+  });
+  assert.deepStrictEqual(
+    [...manifest.icons].map((icon) => icon.sizes).sort(),
+    ['192x192', '512x512', '512x512']
+  );
+});
+
+test('mosque display loads the same verified versioned API as the main app', () => {
+  const html = read('display.html');
+  assert.match(html, /js\/api-client\.js/);
+  assert.match(html, /js\/adhkar-service\.js/);
+  const display = read('js/display.js');
+  assert.match(display, /MnarahAdhkarService\.load\(lang\)/);
+  assert.doesNotMatch(display, /fetch\(`data\//);
+});
+
+test('hosting excludes local source archives and native app uses a valid starter identifier', () => {
+  const hosting = JSON.parse(read('firebase.json'));
+  assert.ok(hosting.hosting.ignore.includes('**/*.zip'));
+  assert.ok(hosting.hosting.ignore.includes('**/*.rar'));
+  const capacitor = JSON.parse(read('capacitor.config.json'));
+  assert.match(capacitor.appId, /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/);
+});
+
+test('Firestore rules enforce per-user access and bounded typed backup data', () => {
+  const rules = read('firestore.rules');
+  assert.match(rules, /request\.auth\.uid == uid/);
+  assert.match(rules, /favorites\.size\(\) <= 1000/);
+  assert.match(rules, /history\.size\(\) <= 400/);
+  assert.doesNotMatch(rules, /request\.resource\.size\(\)/);
+  const config = JSON.parse(read('firebase.json'));
+  assert.equal(config.firestore.rules, 'firestore.rules');
 });
 
 test('security: no third-party fonts/APIs and CSP matches', () => {
